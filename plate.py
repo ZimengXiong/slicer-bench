@@ -41,6 +41,8 @@ def invoke(name, fmt, trial, folder=None):
     model = (folder or Path(".")) / ("plate." + fmt)
     if folder:
         args = command(name, model, output, env)
+        if name == "super":
+            args.append("--dont-arrange")
         if name in PLATE:
             args[args.index("--arrange")+1] = "0"
         elif name in ("new", "old"):

@@ -3,6 +3,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Lock
 
 from plate import idle, invoke, validate
 from run import prepare
@@ -10,6 +11,7 @@ from slicers import ORIGINAL
 
 CCDS = ['0-7,16-23', '8-15,24-31']
 ORDER = ['cura', 'super', 'new', 'old', 'orca', 'prusa', 'bambu']
+LOCKS = {name: Lock() for name in ORDER}
 
 
 def lane(ccd, trial):
@@ -23,7 +25,8 @@ def lane(ccd, trial):
                 continue
             folder = Path('nine') / str(p)
             fmt = 'stl' if name == 'cura' else '3mf'
-            output, wall, cpu, rss, startup, elapsed = invoke(name, fmt, trial, folder)
+            with LOCKS[name]:
+                output, wall, cpu, rss, startup, elapsed = invoke(name, fmt, trial, folder)
             row = dict(slicer=name, version=ORIGINAL[name], format=fmt, trial=trial,
                        plate=p, ccd=ccd, cpus=cpus, wall_s=wall, model_to_gcode_s=elapsed,
                        pre_open_s=startup, cpu_s=round(cpu, 6), peak_rss_kib=rss)
