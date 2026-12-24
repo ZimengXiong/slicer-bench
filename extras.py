@@ -26,7 +26,7 @@ SLICERS = {
     'prusa': ('PrusaSlicer', '2.9.8', '3mf'),
     'cura': ('CuraEngine', '5.14.1', 'stl'),
     'qidi': ('QIDI Studio', '2.07.02.73', '3mf'),
-    'creality': ('Creality Print', '7.3.3', '3mf'),
+    'creality': ('Creality Print', '7.3.3', 'stl'),
     'elegoo': ('ElegooSlicer', '1.5.3.5', '3mf'),
     'goslice': ('GoSlice', '0.5.0', 'stl'),
 }
@@ -100,9 +100,9 @@ def command(name, model, output, env):
         engine = next(Path(name).glob('*.app/Contents/Frameworks/CuraEngine'))
         return ['arch', '-arm64', engine, 'slice', '-j', definitions, *args[5:]]
     if name in PLATE:
-        orient = [] if name == 'creality' else ['--orient', '0']
-        return [*app(name), '--load-settings', '../machine.json;../process.json', '--slice', '0',
-                *orient, '--arrange', '0', '--outputdir', output.parent, model]
+        extra = ['--cli', '--need-gcode-file'] if name == 'creality' else ['--orient', '0', '--arrange', '0']
+        return [*app(name), *extra, '--load-settings', '../machine.json;../process.json', '--slice', '0',
+                '--outputdir', output.parent, model]
     return [*app(name), *slicers.command('prusa', model, output, env)[1:]]
 
 
