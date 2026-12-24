@@ -1,0 +1,16 @@
+Superceded_Parts/Frame_Brackets/skr_1.3_bracket_frame.stl
+Skirts/300/side_skirt_a_300_x2.stl
+Electronics_Bay/Controller_Mounts/SKR_bracket_inline_set.stl
+Gantry/X_Axis/X_Carriage/x_frame_V2TR_MGN12_right.stl
+Skirts/350/rear_center_skirt_350.stl
+Exhaust_Filter/[a]_exhaust_fan_grill.stl
+Z_Drive/z_drive_retainer_b_x2.stl
+Superceded_Parts/[a]_z_tensioner_x4_6mm.stl
+Panel_Mounting/corner_panel_clip_6mm_x8.stl
+Panel_Mounting/bottom_panel_hinge_x2.stl
+Superceded_Parts/ZipChain/XY/zipchain2_xy_end.stl
+Gantry/Front_Idlers/[a]_tensioner_left.stl
+Gantry/Z_Joints/z_joint_upper_hall_effect.stl
+Electronics_Bay/wago_221-415_mount_3by5.stl
+Z_Idlers/z_tensioner_bracket_a_x2.stl
+Panel_Mounting/deck_support_3mm_x8.stl

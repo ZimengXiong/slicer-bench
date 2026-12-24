@@ -95,6 +95,8 @@ def measure(cases):
     while os.getloadavg()[0] >= 1 or idle() < 0.98:
         time.sleep(15)
     print('Starting', os.getloadavg(), flush=True)
+    Path('single.csv').unlink(missing_ok=True)
+    Path('single-summary.csv').unlink(missing_ok=True)
     for trial in range(TRIALS+1):
         for name, fmt in cases[trial:] + cases[:trial]:
             while idle() < 0.98:
@@ -152,3 +154,7 @@ if __name__ == '__main__':
     subprocess.run(['g++', '-O3', '../plate_check.cpp', '-o', 'check-plate'], check=True)
     measure(cases)
     summarize()
+    with open('single.csv') as file:
+        results = list(csv.DictReader(file))
+    if len(results) != (TRIALS+1)*len(cases) or any(row['valid'] != 'True' for row in results):
+        raise RuntimeError('Incomplete plate results')
