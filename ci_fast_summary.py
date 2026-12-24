@@ -77,8 +77,8 @@ lines = []
 for p, t in cells:
     group = [r for r in rows if (int(r['plate']), int(r['trial'])) == (p, t)]
     if group:
-        steal = max(float(r['steal_pct'] or 0) for r in group)
-        lines.append([f'Plate {p} VM {t}', group[0]['cpu'], group[0]['cores'], f'{steal:.1f}%'])
+        steal = [float(r['steal_pct']) for r in group if r['steal_pct']]
+        lines.append([f'Plate {p} VM {t}', group[0]['cpu'], group[0]['cores'], f'{max(steal):.1f}%' if steal else 'n/a'])
     else:
         lines.append([f'Plate {p} VM {t}', 'missing', '', ''])
 table(['Job', 'CPU', 'vCPUs', 'Worst steal'], lines)

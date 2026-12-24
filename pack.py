@@ -8,7 +8,7 @@ from run import models, prepare
 
 prepare()
 parts = []
-for path in sorted(models()):
+for path in sorted(models(), key=lambda p: p.parts):
     data = path.read_bytes()
     count = struct.unpack_from("<I", data, 80)[0]
     assert len(data) == 84 + count * 50
@@ -63,8 +63,8 @@ def export(layout, size, folder):
             xml.write(b'</resources><build>')
             xml.write(''.join(f'<item objectid="{i}"/>' for i in range(1,len(layout)+1)).encode())
             xml.write(b'</build></model>')
-    (folder / 'parts.txt').write_text(''.join(str(p[0].relative_to('kit/STLs'))+'\n' for p in layout))
-    (folder / 'boxes.txt').write_text(''.join(' '.join(map(str,b))+'\n' for b in boxes))
+    (folder / 'parts.txt').write_text(''.join(str(p[0].relative_to('kit/STLs'))+'\n' for p in layout), newline='\n')
+    (folder / 'boxes.txt').write_text(''.join(' '.join(map(str,b))+'\n' for b in boxes), newline='\n')
 
 
 if '--nine' in sys.argv:

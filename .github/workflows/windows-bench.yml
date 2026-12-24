@@ -1,0 +1,75 @@
+name: windows-bench
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/windows-fast-bench]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    name: ${{ matrix.group }} vm ${{ matrix.trial }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLATES: ${{ matrix.group == 'p12' && '1 2' || '4' }}
+      PYTHONUTF8: 1
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [p12, p4]
+        trial: [1, 2, 3]
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - name: Set up
+        run: |
+          (
+            bash setup.sh --kit
+            python pack.py --nine $PLATES
+            cd work
+            sha256sum -c --ignore-missing ../plates.sha256
+            echo "plates done $SECONDS"
+          ) &
+          plates=$!
+          bash setup_windows.sh
+          echo "slicers done $SECONDS"
+          wait $plates
+      - run: python ci_windows.py ${{ matrix.trial }} $PLATES
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-${{ matrix.trial }}-${{ matrix.group }}
+          path: work/fast.csv
+
+  aggregate:
+    needs: bench
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: windows-*
+          path: results
+      - name: Summarize
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci_fast_summary.py results | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: fast-ci-results
+          path: fast-ci-results.csv

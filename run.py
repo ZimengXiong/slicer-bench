@@ -1,7 +1,6 @@
 import csv
 import os
 import random
-import resource
 import struct
 import subprocess
 import sys
@@ -13,6 +12,7 @@ from validate import inspect_gcode
 
 
 def cpu_seconds():
+    import resource
     usage = resource.getrusage(resource.RUSAGE_CHILDREN)
     return usage.ru_utime + usage.ru_stime
 
@@ -36,7 +36,7 @@ def slice_one(name, model, directory):
 
 
 def models():
-    paths = sorted(Path("kit/STLs").rglob("*.[sS][tT][lL]"))
+    paths = sorted(Path("kit/STLs").rglob("*.[sS][tT][lL]"), key=lambda p: p.parts)
     random.Random(24).shuffle(paths)
     return paths
 
