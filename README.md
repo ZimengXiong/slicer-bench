@@ -2,6 +2,8 @@
 
 We sliced each of the 155 [Voron STL files](https://github.com/VoronDesign/Voron-2/tree/7b32e405f0719881cca782500c822e01e3b16bf2/STLs) once per trial, including optional parts. We didn't multiply quantities like `x4`.
 
+*Note: I am affiliated with PancakeSlicer*
+
 | Slicer | Median time for all 155 files |
 | --- | ---: |
 | CuraEngine 5.14.1 | 20.61 s |
