@@ -8,6 +8,7 @@ commit=7b32e405f0719881cca782500c822e01e3b16bf2
 git init -q kit
 git -C kit fetch --depth 1 https://github.com/VoronDesign/Voron-2.git "$commit"
 git -C kit checkout -q --detach "$commit"
+[[ ${1:-} != --kit ]] || exit 0
 
 download() (
     name=$1
@@ -64,6 +65,10 @@ if [[ ${1:-} == --extra ]]; then
         flatpak update --user -y --commit="$revision" "$app"
     fi
     exit 0
+fi
+
+if [[ ${1:-} == --ci ]]; then
+    download gladius GladiusSlicer/GladiusSlicer v0.3.0a gladius_slicer.tar.gz
 fi
 
 download new ZimengXiong/PancakeSlicer v0.6.0 PancakeSlicer-0.6.0-linux-x64.tar.gz

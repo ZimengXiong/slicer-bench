@@ -21,6 +21,7 @@ EXTRA = {
     "prusa_flatpak": "2.9.8",
     "classic": "1.3.0",
 }
+CI = {"gladius": "0.3.0a"}
 VERSIONS = ORIGINAL | EXTRA
 PLATE = {"orca", "bambu", "qidi", "elegoo", "snap", "flash", "any"}
 
@@ -73,6 +74,13 @@ def command(name, model, output, env):
         return pancake(name, model, output)
     if name == "cura":
         return cura(model, output, env)
+    if name == "gladius":
+        identity = [[float(i == j) for j in range(4)] for i in range(4)]
+        return [
+            "gladius/target/x86_64-unknown-linux-gnu/release/gladius_slicer",
+            "-s", Path("../gladius.json").resolve(), "-o", output,
+            json.dumps({"Raw": [str(model), identity]}),
+        ]
     if name in PLATE:
         app = f"{name}/squashfs-root/AppRun"
         if name == "any":

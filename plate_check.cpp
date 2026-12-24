@@ -25,7 +25,7 @@ int main(int argc, char **argv) {
     if (!file) return 1;
     char line[8192];
     double x = 0, y = 0, z = 0, e = 0, length = 0;
-    bool relative = false, skirt = false;
+    bool relative = false, skirt = false, started = false;
     int layers = 0, moves = 0, outside = 0;
     size_t index = 0;
     std::set<int> heights;
@@ -35,6 +35,7 @@ int main(int argc, char **argv) {
                 skirt = std::strstr(line, "Skirt") || std::strstr(line, "SKIRT");
             if (!std::strncmp(line, ";LAYER_CHANGE", 13) || !std::strncmp(line, "; CHANGE_LAYER", 14)
                 || !std::strncmp(line, ";LAYER:", 7)) ++layers;
+            if (layers || !std::strncmp(line, "; Change Object", 15)) started = true;
             continue;
         }
         if (*line == 'M') {
@@ -59,7 +60,7 @@ int main(int argc, char **argv) {
             if (key == 'Y') { y = std::strtod(p, &p); xy = true; }
             if (key == 'Z') z = std::strtod(p, &p);
         }
-        if (!layers || op == 92 || !xy || delta <= 0) continue;
+        if (!started || op == 92 || !xy || delta <= 0) continue;
         length += delta;
         ++moves;
         heights.insert(std::lround(z*1000));
@@ -80,6 +81,6 @@ int main(int argc, char **argv) {
         if (part.moves > 10 && std::abs(part.printed - part.height) <= 0.21) ++covered;
         else std::cerr << &part-boxes.data()+1 << " " << part.height << " " << part.printed << " " << part.moves << "\n";
     }
-    std::printf("%d %zu %.3f %.6f %d %d %d\n", layers, heights.size(),
+    std::printf("%d %zu %.3f %.6f %d %d %d\n", layers ? layers : int(heights.size()), heights.size(),
         heights.empty() ? 0 : *heights.rbegin()/1000., length*std::acos(-1.)*0.875*0.875, moves, covered, outside);
 }

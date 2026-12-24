@@ -79,15 +79,17 @@ def validate(output, name, folder=Path(".")):
     if name == 'cura':
         log = output.with_name('log').read_bytes()
         reported = float(re.search(rb'Filament \(mm\^3\): ([0-9.eE+-]+)', log)[1])
+    elif name == 'gladius':
+        reported = None
     else:
         reported = reported_volume(output, name, raw)
     boxes = (folder / "boxes.txt").read_text().splitlines()
     height = max(float(b.split()[-1]) for b in boxes)
     valid = (layers == levels and abs(int(layers)*0.2-height) <= 0.21
              and abs(float(top)-height) <= 0.21 and int(parts) == len(boxes)
-             and outside == '0' and abs(float(volume)/reported - 1) < 0.02)
+             and outside == '0' and (reported is None or abs(float(volume)/reported - 1) < 0.02))
     return dict(layers=layers, extrusion_z_count=levels, max_print_z_mm=top,
-                filament_mm3=volume, reported_mm3=round(reported, 4), moves=moves,
+                filament_mm3=volume, reported_mm3=reported and round(reported, 4), moves=moves,
                 parts=parts, outside=outside, valid=valid)
 
 
