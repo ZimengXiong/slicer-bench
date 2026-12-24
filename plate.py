@@ -32,15 +32,23 @@ def arguments(name, fmt, output, env):
     return args
 
 
-def invoke(name, fmt, trial):
-    directory = Path('single') / fmt / name / str(trial)
+def invoke(name, fmt, trial, folder=None):
+    directory = (folder or Path('single')) / fmt / name / str(trial)
     directory.mkdir(parents=True, exist_ok=True)
     output = directory / ('plate_1.gcode' if name in PLATE else 'p.gcode')
     output.unlink(missing_ok=True)
     env = os.environ.copy()
-    args = arguments(name, fmt, output, env)
+    model = (folder or Path(".")) / ("plate." + fmt)
+    if folder:
+        args = command(name, model, output, env)
+        if name in PLATE:
+            args[args.index("--arrange")+1] = "0"
+        elif name in ("new", "old"):
+            args[1:1] = ["--center", "175,175"]
+    else:
+        args = arguments(name, fmt, output, env)
     log = directory / 'log'
-    timer = FileTimer('plate.' + fmt, output)
+    timer = FileTimer(model, output)
     with log.open('wb') as f:
         start = time.perf_counter_ns()
         proc = subprocess.Popen(args, stdout=f, stderr=f, env=env)
@@ -58,9 +66,9 @@ def invoke(name, fmt, trial):
     return output, wall, float(cpu), int(rss), (timer.start-start)/1e9, (timer.end-timer.start)/1e9
 
 
-def validate(output, name):
+def validate(output, name, folder=Path(".")):
     with output.with_name('coverage').open('w') as errors:
-        values = subprocess.check_output(['./check-plate', output], stderr=errors, text=True).split()
+        values = subprocess.check_output([Path("check-plate").resolve(), output.resolve()], cwd=folder, stderr=errors, text=True).split()
     layers, levels, top, volume, moves, parts, outside = values
     with output.open('rb') as f:
         raw = f.read(262144)
@@ -71,7 +79,7 @@ def validate(output, name):
         reported = float(re.search(rb'Filament \(mm\^3\): ([0-9.eE+-]+)', log)[1])
     else:
         reported = reported_volume(output, name, raw)
-    boxes = Path('boxes.txt').read_text().splitlines()
+    boxes = (folder / "boxes.txt").read_text().splitlines()
     height = max(float(b.split()[-1]) for b in boxes)
     valid = (layers == levels and abs(int(layers)*0.2-height) <= 0.21
              and abs(float(top)-height) <= 0.21 and int(parts) == len(boxes)
