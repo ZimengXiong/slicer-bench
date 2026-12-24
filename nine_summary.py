@@ -36,7 +36,7 @@ for name in ORIGINAL:
     summaries.append(summary)
 
 with open('nine-summary.csv', 'w') as f:
-    writer = csv.DictWriter(f, fieldnames=summaries[0])
+    writer = csv.DictWriter(f, fieldnames=summaries[0], lineterminator='\n')
     writer.writeheader()
     writer.writerows(sorted(summaries, key=lambda r: r['median_wall_s']))
 
