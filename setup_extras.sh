@@ -15,9 +15,7 @@ fetch() {
             ;;
         *.dmg)
             yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$PWD/mount" package >/dev/null || [[ -d mount ]]
-            for bundle in mount/*.app mount/*/*.app; do
-                [[ ! -d $bundle ]] || cp -R "$bundle" .
-            done
+            find mount -maxdepth 3 -name '*.app' -prune -exec cp -R {} . \; || true
             hdiutil detach mount -force >/dev/null
             ls -d *.app
             ;;
@@ -57,7 +55,12 @@ install() {
             xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
             [[ -z $xcode ]] || export DEVELOPER_DIR=$xcode/Contents/Developer
             swift --version
-            swift build -c release --product macslice
+            python3 "$root/split_crc.py" Sources/SliceIO/Zip.swift
+            limits=()
+            for limit in expression-time-threshold=900 memory-threshold=4000000000 scope-threshold=100000000; do
+                limits+=(-Xswiftc -Xfrontend -Xswiftc "-solver-$limit")
+            done
+            swift build -c release --product macslice "${limits[@]}"
             ;;
         mica-*)
             source_at steenfeldt/mica-slicer ff33da43fafb00d0e13954a21538f5360d1bbecc

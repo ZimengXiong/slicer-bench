@@ -34,7 +34,7 @@ PLATE = {'orca', 'qidi', 'creality', 'elegoo'}
 MACHINE = ['os', 'arch', 'cpu', 'cores', 'ram_gib']
 RESULT = ['wall_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'exit', 'layers', 'extrusion_z_count',
           'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves', 'parts', 'expected_parts',
-          'outside', 'valid', 'status']
+          'outside', 'half_turn', 'valid', 'status']
 
 
 def sysctl(key):
@@ -102,7 +102,7 @@ def command(name, model, output, env):
     if name in PLATE:
         extra = ['--cli', '--need-gcode-file'] if name == 'creality' else ['--orient', '0', '--arrange', '0']
         return [*app(name), *extra, '--load-settings', '../machine.json;../process.json', '--slice', '0',
-                '--outputdir', output.parent, model]
+                '--outputdir', output.parent.resolve(), model]
     return [*app(name), *slicers.command('prusa', model, output, env)[1:]]
 
 
@@ -138,6 +138,16 @@ def invoke(name, model, directory):
     if not expired and (proc.returncode or not output.exists() or not output.stat().st_size):
         row['status'] = 'error'
     return output, row
+
+
+def turned(folder):
+    boxes = [list(map(float, line.split())) for line in (folder / 'boxes.txt').read_text().splitlines()]
+    target = folder / 'turned'
+    target.mkdir(exist_ok=True)
+    (target / 'boxes.txt').write_text(''.join(
+        f'{350 - right} {350 - top} {350 - left} {350 - bottom} {height}\n'
+        for left, bottom, right, top, height in boxes))
+    return target
 
 
 def validate(output, name, folder):
@@ -207,7 +217,11 @@ with open('extras.csv', 'w', newline='') as f:
                     row.update(result)
                     if row['status'] == 'ok':
                         row.update(valid=False, status='invalid')
-                        row.update(validate(output, name, folder))
+                        row.update(validate(output, name, folder), half_turn=False)
+                        if name == 'creality' and not row['valid']:
+                            result = validate(output, name, turned(folder))
+                            if result['valid']:
+                                row.update(result, half_turn=True)
                     if not row['valid']:
                         show(output, row)
                     output.unlink(missing_ok=True)
