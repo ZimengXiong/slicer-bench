@@ -7,6 +7,7 @@ import sys
 import time
 from pathlib import Path
 
+from interval import FileTimer
 from run import prepare
 from slicers import command, PLATE, VERSIONS
 from validate import reported_volume
@@ -39,10 +40,11 @@ def invoke(name, fmt, trial):
     env = os.environ.copy()
     args = arguments(name, fmt, output, env)
     log = directory / 'log'
+    timer = FileTimer('plate.' + fmt, output)
     with log.open('wb') as f:
         start = time.perf_counter_ns()
         proc = subprocess.Popen(args, stdout=f, stderr=f, env=env)
-        _, status, usage = os.wait4(proc.pid, 0)
+        _, status, usage = timer.wait(proc.pid)
         wall = (time.perf_counter_ns() - start) / 1e9
         proc.returncode = os.waitstatus_to_exitcode(status)
     if proc.returncode or not output.exists():
@@ -51,7 +53,9 @@ def invoke(name, fmt, trial):
     rss = usage.ru_maxrss
     if name == 'prusa_flatpak':
         _, cpu, rss = next(line.split() for line in log.read_bytes().splitlines() if line.startswith(b'usage '))
-    return output, wall, float(cpu), int(rss)
+    if timer.start is None or timer.end is None or timer.start >= timer.end:
+        raise RuntimeError(f'Missing input/output events for {output}')
+    return output, wall, float(cpu), int(rss), (timer.start-start)/1e9, (timer.end-timer.start)/1e9
 
 
 def validate(output, name):
@@ -67,7 +71,10 @@ def validate(output, name):
         reported = float(re.search(rb'Filament \(mm\^3\): ([0-9.eE+-]+)', log)[1])
     else:
         reported = reported_volume(output, name, raw)
-    valid = (layers == levels == '225' and float(top) == 45 and parts == '155'
+    boxes = Path('boxes.txt').read_text().splitlines()
+    height = max(float(b.split()[-1]) for b in boxes)
+    valid = (layers == levels and abs(int(layers)*0.2-height) <= 0.21
+             and abs(float(top)-height) <= 0.21 and int(parts) == len(boxes)
              and outside == '0' and abs(float(volume)/reported - 1) < 0.02)
     return dict(layers=layers, extrusion_z_count=levels, max_print_z_mm=top,
                 filament_mm3=volume, reported_mm3=round(reported, 4), moves=moves,
@@ -88,14 +95,14 @@ def measure(cases):
     while os.getloadavg()[0] >= 1 or idle() < 0.98:
         time.sleep(15)
     print('Starting', os.getloadavg(), flush=True)
-    for trial in range(6):
+    for trial in range(TRIALS+1):
         for name, fmt in cases[trial:] + cases[:trial]:
             while idle() < 0.98:
                 time.sleep(5)
             try:
-                output, wall, cpu, rss = invoke(name, fmt, trial)
+                output, wall, cpu, rss, startup, elapsed = invoke(name, fmt, trial)
                 row = dict(slicer=name, version=VERSIONS[name], format=fmt, trial=trial,
-                           wall_s=wall, cpu_s=round(cpu, 6), avg_cores=round(cpu/wall, 4), peak_rss_kib=rss)
+                           model_to_gcode_s=elapsed, pre_open_s=startup, wall_s=wall, cpu_s=round(cpu, 6), avg_cores=round(cpu/wall, 4), peak_rss_kib=rss)
                 row.update(validate(output, name))
                 print(row, flush=True)
                 with Path('single.csv').open('a') as f:
@@ -119,23 +126,24 @@ def summarize():
     summaries = []
     for name, fmt in sorted({(r['slicer'], r['format']) for r in rows}):
         group = sorted([r for r in rows if (r['slicer'],r['format']) == (name,fmt)], key=lambda r:int(r['trial']))
-        assert [int(r['trial']) for r in group] == [1,2,3,4,5] and all(r['valid']=='True' for r in group)
+        assert [int(r['trial']) for r in group] == list(range(1,TRIALS+1)) and all(r['valid']=='True' for r in group)
         def median(key):
             return statistics.median(float(r[key]) for r in group)
-        summary = dict(slicer=name, version=VERSIONS[name], format=fmt, median_wall_s=median('wall_s'),
+        summary = dict(slicer=name, version=VERSIONS[name], format=fmt, median_model_to_gcode_s=median('model_to_gcode_s'), median_wall_s=median('wall_s'),
                        median_cpu_s=median('cpu_s'), median_cores=median('avg_cores'),
                        peak_rss_kib=max(int(r['peak_rss_kib']) for r in group),
-                       layers=225, max_print_z_mm=45, parts=155, median_filament_mm3=median('filament_mm3'))
-        summary.update({f"trial_{r['trial']}_s":r['wall_s'] for r in group})
+                       layers=group[0]['layers'], max_print_z_mm=group[0]['max_print_z_mm'], parts=group[0]['parts'], median_filament_mm3=median('filament_mm3'))
+        summary.update({f"trial_{r['trial']}_s":r['model_to_gcode_s'] for r in group})
         summaries.append(summary)
     with open('single-summary.csv', 'w') as file:
         writer = csv.DictWriter(file, fieldnames=summaries[0])
         writer.writeheader()
-        writer.writerows(sorted(summaries, key=lambda r:(r['format'],r['median_wall_s'])))
+        writer.writerows(sorted(summaries, key=lambda r:(r['format'],r['median_model_to_gcode_s'])))
 
 
 if __name__ == '__main__':
     prepare()
+    TRIALS = 3 if len(Path('boxes.txt').read_text().splitlines()) == 16 else 5
     if len(sys.argv) > 1:
         cases = [tuple(item.split('.')) for item in sys.argv[1:]]
     else:

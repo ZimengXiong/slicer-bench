@@ -20,17 +20,19 @@ int main(int argc, char **argv) {
     Box b;
     while (input >> b.left >> b.bottom >> b.right >> b.top >> b.height)
         boxes.push_back(b);
-    if (boxes.size() != 155 || argc != 2) return 1;
+    if (boxes.empty() || argc != 2) return 1;
     auto file = std::fopen(argv[1], "r");
     if (!file) return 1;
     char line[8192];
     double x = 0, y = 0, z = 0, e = 0, length = 0;
-    bool relative = false;
+    bool relative = false, skirt = false;
     int layers = 0, moves = 0, outside = 0;
     size_t index = 0;
     std::set<int> heights;
     while (std::fgets(line, sizeof(line), file)) {
         if (*line == ';') {
+            if (!std::strncmp(line, "; FEATURE:", 10) || !std::strncmp(line, ";TYPE:", 6))
+                skirt = std::strstr(line, "Skirt") || std::strstr(line, "SKIRT");
             if (!std::strncmp(line, ";LAYER_CHANGE", 13) || !std::strncmp(line, "; CHANGE_LAYER", 14)
                 || !std::strncmp(line, ";LAYER:", 7)) ++layers;
             continue;
@@ -61,6 +63,7 @@ int main(int argc, char **argv) {
         length += delta;
         ++moves;
         heights.insert(std::lround(z*1000));
+        if (skirt) continue;
         for (size_t n = 0; n < boxes.size(); ++n) {
             auto &part = boxes[index];
             if (x >= part.left-0.6 && x <= part.right+0.6 && y >= part.bottom-0.6 && y <= part.top+0.6) {

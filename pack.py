@@ -1,5 +1,6 @@
 import json
 import struct
+import sys
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -16,10 +17,16 @@ for path in sorted(models()):
     dims = [max(axis) - a for axis, a in zip(zip(*coords), low)]
     parts.append((path, low, dims, count))
 assert len(parts) == 155
+if '--sample' in sys.argv:
+    ordered = sorted(parts, key=lambda p: p[2][2])
+    parts = []
+    for i in range(4):
+        group = sorted(ordered[i*155//4:(i+1)*155//4], key=lambda p:p[3])
+        parts.extend(group[(2*j+1)*len(group)//8] for j in range(4))
 layout = []
 x = y = row = 0
 for path, low, (w, d, h), count in sorted(parts, key=lambda p: -p[2][1]):
-    if x + w > 1050:
+    if x + w > (350 if len(parts)==16 else 1050):
         y += row + 4.01
         x = row = 0
     layout.append((path, low, x, y, w, d, h))
@@ -59,8 +66,9 @@ with open('plate.stl', 'wb') as stl, ZipFile('plate.3mf', 'w', ZIP_DEFLATED, com
             xml.write(''.join('<triangle v1="%d" v2="%d" v3="%d"/>' % f for f in faces).encode())
             xml.write(b'</triangles></mesh></object>')
         xml.write(b'</resources><build>')
-        xml.write(''.join(f'<item objectid="{i}"/>' for i in range(1,156)).encode())
+        xml.write(''.join(f'<item objectid="{i}"/>' for i in range(1,len(parts)+1)).encode())
         xml.write(b'</build></model>')
+Path('parts.txt').write_text(''.join(str(p[0].relative_to('kit/STLs'))+'\n' for p in layout))
 Path('boxes.txt').write_text(''.join(' '.join(map(str,b))+'\n' for b in boxes))
 machine = json.loads(Path('../machine.json').read_text())
 machine['printable_area'] = ['0x0','1200x0','1200x1200','0x1200']
