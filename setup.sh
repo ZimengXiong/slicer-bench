@@ -24,10 +24,47 @@ download() (
             ./package --appimage-extract >/dev/null
             ;;
         *.tar.zip) unzip -p package | tar xf - ;;
+        *.tar.bz2) tar xjf package ;;
         *.tar.gz) tar xzf package ;;
     esac
     rm package
 )
+
+if [[ ${1:-} == --extra ]]; then
+    download qidi QIDITECH/QIDIStudio v2.07.02.73 QIDIStudio_v02.07.02.73_Ubuntu24.AppImage
+    download elegoo elegooofficial/ElegooSlicer v1.5.3.5 ElegooSlicer_Linux_V1.5.3.5.AppImage
+    download snap Snapmaker/OrcaSlicer v2.4.3 Snapmaker_Orca_Linux_ubuntu_V2.4.3_x86_64.AppImage
+    download classic slic3r/Slic3r 1.3.0 slic3r-1.3.0-linux-x64.tar.bz2
+    echo ';LAYER_CHANGE' > layer.txt
+
+    mkdir -p flash any
+    (
+        cd flash
+        curl -fsSL --retry 3 'https://flashforge-resource.oss-us-east-1.aliyuncs.com/Flash%20Studio/Flash_Studio_ubuntu24.04_V1.7.8-.zip' -o package.zip
+        unzip -o package.zip
+        chmod +x Flash_Studio*.AppImage
+        ./Flash_Studio*.AppImage --appimage-extract >/dev/null
+        rm package.zip
+    )
+    (
+        cd any
+        curl -fsSL --retry 3 'https://cdn-universe-slicer.anycubic.com/prod/pool/main/a/anycubicslicernext/AnycubicSlicerNext_linux-v2.0.0.7-20261126040754.deb' -o package.deb
+        ar x package.deb
+        tar xf data.tar.*
+        ln -sfn usr/share/AnycubicSlicerNext/resources resources
+        rm package.deb data.tar.*
+    )
+
+    export FLATPAK_USER_DIR=$PWD/flat
+    flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+    app=com.prusa3d.PrusaSlicer
+    flatpak install --user -y --noninteractive flathub "$app"
+    revision=1e56c9157b538e72cbe2ba68ef8207deb7a37faef3c27a1d7bb760d4ff592bfa
+    if [[ $(flatpak info --user --show-commit "$app") != "$revision" ]]; then
+        flatpak update --user -y --commit="$revision" "$app"
+    fi
+    exit 0
+fi
 
 download new ZimengXiong/PancakeSlicer v0.6.0 PancakeSlicer-0.6.0-linux-x64.tar.gz
 download old ZimengXiong/PancakeSlicer v0.5.15 PancakeSlicer-0.5.15-linux-x64.tar.gz

@@ -5,6 +5,8 @@ FILAMENT_AREA = math.pi * (1.75 / 2) ** 2
 
 
 def reported_volume(path, name, raw):
+    if name == "classic":
+        return float(re.search(rb"filament used = ([0-9.]+)mm", raw)[1]) * FILAMENT_AREA
     if name == "cura":
         log = path.with_name("log").read_bytes()
         return float(re.search(rb"Filament \(mm\^3\): ([\d.]+)", log)[1])
