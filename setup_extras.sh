@@ -15,8 +15,11 @@ fetch() {
             ;;
         *.dmg)
             yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$PWD/mount" package >/dev/null || [[ -d mount ]]
-            find mount -maxdepth 3 -name '*.app' -prune -exec cp -R {} . \;
+            for bundle in mount/*.app mount/*/*.app; do
+                [[ ! -d $bundle ]] || cp -R "$bundle" .
+            done
             hdiutil detach mount -force >/dev/null
+            ls -d *.app
             ;;
         *.zip) unzip -q package ;;
         *) tar xzf package ;;
@@ -51,6 +54,9 @@ install() {
         macslice-Darwin)
             source_at dshills/MacSlice 618507617041b5640ca8e69f060963fac019638d
             cd Core
+            xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+            [[ -z $xcode ]] || export DEVELOPER_DIR=$xcode/Contents/Developer
+            swift --version
             swift build -c release --product macslice
             ;;
         mica-*)

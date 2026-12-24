@@ -97,11 +97,12 @@ def command(name, model, output, env):
         args = slicers.cura(model, output, env)
         env.pop('LD_LIBRARY_PATH', None)
         env['CURA_ENGINE_SEARCH_PATH'] = str(definitions.parent.resolve())
-        engine = next(p for p in Path(name).rglob('CuraEngine') if p.is_file())
+        engine = next(Path(name).glob('*.app/Contents/Frameworks/CuraEngine'))
         return ['arch', '-arm64', engine, 'slice', '-j', definitions, *args[5:]]
     if name in PLATE:
+        orient = [] if name == 'creality' else ['--orient', '0']
         return [*app(name), '--load-settings', '../machine.json;../process.json', '--slice', '0',
-                '--orient', '0', '--arrange', '0', '--outputdir', output.parent, model]
+                *orient, '--arrange', '0', '--outputdir', output.parent, model]
     return [*app(name), *slicers.command('prusa', model, output, env)[1:]]
 
 
