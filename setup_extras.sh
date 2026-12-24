@@ -57,8 +57,8 @@ install() {
             swift --version
             python3 "$root/split_crc.py" Sources/SliceIO/Zip.swift
             limits=()
-            for limit in expression-time-threshold=900 memory-threshold=4000000000 scope-threshold=100000000; do
-                limits+=(-Xswiftc -Xfrontend -Xswiftc "-solver-$limit")
+            for flag in -solver-expression-time-threshold=900 -solver-memory-threshold 4000000000 -solver-scope-threshold=100000000; do
+                limits+=(-Xswiftc -Xfrontend -Xswiftc "$flag")
             done
             swift build -c release --product macslice "${limits[@]}"
             ;;
