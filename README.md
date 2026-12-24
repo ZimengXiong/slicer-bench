@@ -25,12 +25,8 @@ We checked layer count, print height and extrusion after timing.
 
 Use `python3 summary.py` to summarize the included [results](results.csv). In the CSV, `new` is PancakeSlicer 0.6.0 and `old` is 0.5.15.
 
-To repeat the benchmark on x86-64 Linux, install Python 3.10+, Git, curl, tar and unzip. Allow about 30 GB of free space. Close other workloads before running.
-
 ```sh
 bash setup.sh
-python3 run.py
-python3 summary.py work/results.csv
+uv run run.py
+uv run summary.py work/results.csv
 ```
-
-The scripts recreate the original commands and run order. Downloads, G-code and new results stay in `work/`. Delete that folder when done.
