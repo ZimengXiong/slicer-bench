@@ -82,8 +82,10 @@ if '--nine' in sys.argv:
         row = max(row, d)
         x += w + 4.01
     assert len(plates) == 9, len(plates)
+    wanted = sys.argv[sys.argv.index('--nine')+1:]
     for i, layout in enumerate(plates, 1):
-        export(layout, 350, Path('nine') / str(i))
+        if not wanted or str(i) in wanted:
+            export(layout, 350, Path('nine') / str(i))
     sys.exit()
 
 layout = []

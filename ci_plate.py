@@ -26,44 +26,59 @@ def ticks():
     return values[7], sum(values)
 
 
-plate = int(sys.argv[1])
-prepare()
-subprocess.run(['g++', '-O3', '../plate_check.cpp', '-o', 'check-plate'], check=True)
-machine = hardware()
-print(machine, flush=True)
-folder = Path('nine') / str(plate)
-failed = []
-fields = ['plate', 'slicer', 'version', 'format', 'trial', 'position', *machine, 'wall_s',
-          'model_to_gcode_s', 'pre_open_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'layers',
-          'extrusion_z_count', 'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves',
-          'parts', 'outside', 'valid']
-with open(f'plate-{plate}.csv', 'w', newline='') as f:
-    writer = csv.DictWriter(f, fieldnames=fields, lineterminator='\n')
-    writer.writeheader()
-    for trial in range(4):
-        offset = (trial * 2 + plate - 1) % len(ORDER)
-        for position, name in enumerate(ORDER[offset:] + ORDER[:offset]):
-            fmt = 'stl' if name == 'cura' else '3mf'
-            row = dict(plate=plate, slicer=name, version=VERSIONS[name], format=fmt,
-                       trial=trial, position=position, valid=False, **machine)
-            steal, total = ticks()
-            try:
-                output, wall, cpu, rss, startup, elapsed = invoke(name, fmt, trial, folder)
-                after, end = ticks()
-                row.update(wall_s=wall, model_to_gcode_s=elapsed, pre_open_s=startup,
-                           cpu_s=round(cpu, 6), peak_rss_kib=rss,
-                           steal_pct=round(100 * (after - steal) / max(1, end - total), 3))
-                row.update(validate(output, name, folder))
-                output.unlink()
-            except Exception as error:
-                print(repr(error), flush=True)
-            if not row['valid']:
-                failed.append((name, trial))
-                log = folder / fmt / name / str(trial) / 'log'
-                if log.exists():
-                    print(log.read_bytes()[-3000:].decode(errors='replace'), flush=True)
-            writer.writerow(row)
-            f.flush()
-            print(trial, name, row.get('wall_s'), row.get('cpu_s'), row.get('steal_pct'), row['valid'], flush=True)
-if failed:
-    sys.exit(f'Failed: {failed}')
+def fields(machine):
+    return ['plate', 'slicer', 'version', 'format', 'trial', 'position', *machine, 'wall_s',
+            'model_to_gcode_s', 'pre_open_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'layers',
+            'extrusion_z_count', 'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves',
+            'parts', 'outside', 'valid']
+
+
+def measure(plate, name, trial, position, machine):
+    folder = Path('nine') / str(plate)
+    fmt = 'stl' if name == 'cura' else '3mf'
+    row = dict(plate=plate, slicer=name, version=VERSIONS[name], format=fmt,
+               trial=trial, position=position, valid=False, **machine)
+    steal, total = ticks()
+    try:
+        output, wall, cpu, rss, startup, elapsed = invoke(name, fmt, trial, folder)
+        after, end = ticks()
+        row.update(wall_s=wall, model_to_gcode_s=elapsed, pre_open_s=startup,
+                   cpu_s=round(cpu, 6), peak_rss_kib=rss,
+                   steal_pct=round(100 * (after - steal) / max(1, end - total), 3))
+        row.update(validate(output, name, folder))
+        output.unlink()
+    except Exception as error:
+        print(repr(error), flush=True)
+    if not row['valid']:
+        log = folder / fmt / name / str(trial) / 'log'
+        if log.exists():
+            print(log.read_bytes()[-3000:].decode(errors='replace'), flush=True)
+    print(plate, trial, name, row.get('wall_s'), row.get('cpu_s'), row.get('steal_pct'), row['valid'], flush=True)
+    return row
+
+
+def start():
+    prepare()
+    subprocess.run(['g++', '-O3', '../plate_check.cpp', '-o', 'check-plate'], check=True)
+    machine = hardware()
+    print(machine, flush=True)
+    return machine
+
+
+if __name__ == '__main__':
+    plate = int(sys.argv[1])
+    machine = start()
+    failed = []
+    with open(f'plate-{plate}.csv', 'w', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=fields(machine), lineterminator='\n')
+        writer.writeheader()
+        for trial in range(4):
+            offset = (trial * 2 + plate - 1) % len(ORDER)
+            for position, name in enumerate(ORDER[offset:] + ORDER[:offset]):
+                row = measure(plate, name, trial, position, machine)
+                if not row['valid']:
+                    failed.append((name, trial))
+                writer.writerow(row)
+                f.flush()
+    if failed:
+        sys.exit(f'Failed: {failed}')

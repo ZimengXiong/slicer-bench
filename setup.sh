@@ -4,10 +4,12 @@ cd "$(dirname "$0")"
 mkdir -p work
 cd work
 
-commit=7b32e405f0719881cca782500c822e01e3b16bf2
-git init -q kit
-git -C kit fetch --depth 1 https://github.com/VoronDesign/Voron-2.git "$commit"
-git -C kit checkout -q --detach "$commit"
+if [[ ${1:-} != --slicers ]]; then
+    commit=7b32e405f0719881cca782500c822e01e3b16bf2
+    git init -q kit
+    git -C kit fetch --depth 1 https://github.com/VoronDesign/Voron-2.git "$commit"
+    git -C kit checkout -q --detach "$commit"
+fi
 [[ ${1:-} != --kit ]] || exit 0
 
 download() (
@@ -67,14 +69,23 @@ if [[ ${1:-} == --extra ]]; then
     exit 0
 fi
 
-if [[ ${1:-} == --ci ]]; then
-    download gladius GladiusSlicer/GladiusSlicer v0.3.0a gladius_slicer.tar.gz
+pids=()
+start() {
+    download "$@" &
+    pids+=($!)
+}
+
+if [[ ${1:-} == --ci || ${1:-} == --slicers ]]; then
+    start gladius GladiusSlicer/GladiusSlicer v0.3.0a gladius_slicer.tar.gz
 fi
 
-download new ZimengXiong/PancakeSlicer v0.6.0 PancakeSlicer-0.6.0-linux-x64.tar.gz
-download old ZimengXiong/PancakeSlicer v0.5.15 PancakeSlicer-0.5.15-linux-x64.tar.gz
-download orca OrcaSlicer/OrcaSlicer v2.5.4 OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage
-download bambu bambulab/BambuStudio v02.09.02.65 BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage
-download prusa prusa3d/PrusaSlicer version_2.8.1 PrusaSlicer-2.8.1%2Blinux-x64-newer-distros-GTK3-202409181416.AppImage
-download super supermerill/SuperSlicer 2.5.59.13 SuperSlicer_2.5.59.13_linux64_240701.tar.zip
-download cura Ultimaker/Cura 5.14.1 UltiMaker-Cura-5.14.1-linux-X64.AppImage
+start new ZimengXiong/PancakeSlicer v0.6.0 PancakeSlicer-0.6.0-linux-x64.tar.gz
+start old ZimengXiong/PancakeSlicer v0.5.15 PancakeSlicer-0.5.15-linux-x64.tar.gz
+start orca OrcaSlicer/OrcaSlicer v2.5.4 OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage
+start bambu bambulab/BambuStudio v02.09.02.65 BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage
+start prusa prusa3d/PrusaSlicer version_2.8.1 PrusaSlicer-2.8.1%2Blinux-x64-newer-distros-GTK3-202409181416.AppImage
+start super supermerill/SuperSlicer 2.5.59.13 SuperSlicer_2.5.59.13_linux64_240701.tar.zip
+start cura Ultimaker/Cura 5.14.1 UltiMaker-Cura-5.14.1-linux-X64.AppImage
+for pid in "${pids[@]}"; do
+    wait "$pid"
+done
