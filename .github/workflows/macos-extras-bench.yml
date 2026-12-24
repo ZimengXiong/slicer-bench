@@ -1,0 +1,84 @@
+name: macos-extras-bench
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/macos-and-extras]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-extras-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench-macos:
+    name: macos plates ${{ matrix.plates }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      SLICERS: new macslice mica three orca prusa cura qidi creality elegoo goslice
+    strategy:
+      fail-fast: false
+      matrix:
+        plates: ['1 2', '4']
+    steps: &steps
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+      - name: Install libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends libwebkit2gtk-4.1-0 libgtk-3-0t64 libgtk2.0-0t64 libopengl0 libegl1 libgl1 libglu1-mesa libsoup-3.0-0 libmspack0t64 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 libwayland-egl1 libwayland-server0 libsecret-1-0 libpython3.12t64 libsm6 libice6 libdbus-1-3 xvfb
+          Xvfb :99 -screen 0 1280x1024x24 >/dev/null 2>&1 &
+          echo DISPLAY=:99 >> "$GITHUB_ENV"
+      - name: Pack plates
+        run: |
+          bash setup.sh --kit
+          python3 pack.py --nine ${{ matrix.plates }}
+          cd work
+          shasum -a 256 -c --ignore-missing ../plates.sha256
+      - name: Install slicers
+        run: bash setup_extras.sh $SLICERS
+      - name: Benchmark
+        run: python3 extras.py "${SLICERS// /,}" ${{ matrix.plates }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: extras-${{ runner.os }}-${{ matrix.plates }}
+          path: work/extras.csv
+
+  bench-linux-extras:
+    name: linux plates ${{ matrix.plates }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SLICERS: new mica three qidi creality elegoo goslice
+    strategy:
+      fail-fast: false
+      matrix:
+        plates: ['1 2', '4']
+    steps: *steps
+
+  aggregate:
+    needs: [bench-macos, bench-linux-extras]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: extras-*
+          path: results
+      - name: Summarize
+        shell: bash
+        run: python3 extras_summary.py results | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-macos-extras
+          path: ci-macos-extras.csv

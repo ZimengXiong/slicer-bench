@@ -26,15 +26,16 @@ int main(int argc, char **argv) {
     char line[8192];
     double x = 0, y = 0, z = 0, e = 0, length = 0;
     bool relative = false, skirt = false, started = false;
-    int layers = 0, moves = 0, outside = 0;
+    int layers = 0, changes = 0, numbered = 0, moves = 0, outside = 0;
     size_t index = 0;
     std::set<int> heights;
     while (std::fgets(line, sizeof(line), file)) {
         if (*line == ';') {
             if (!std::strncmp(line, "; FEATURE:", 10) || !std::strncmp(line, ";TYPE:", 6))
                 skirt = std::strstr(line, "Skirt") || std::strstr(line, "SKIRT");
-            if (!std::strncmp(line, ";LAYER_CHANGE", 13) || !std::strncmp(line, "; CHANGE_LAYER", 14)
-                || !std::strncmp(line, ";LAYER:", 7)) ++layers;
+            if (!std::strncmp(line, ";LAYER_CHANGE", 13) || !std::strncmp(line, "; CHANGE_LAYER", 14)) ++changes;
+            if (!std::strncmp(line, ";LAYER:", 7)) ++numbered;
+            layers = std::max(changes, numbered);
             if (layers || !std::strncmp(line, "; Change Object", 15)) started = true;
             continue;
         }
