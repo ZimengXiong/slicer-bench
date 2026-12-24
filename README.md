@@ -4,15 +4,8 @@ We sliced each of the 155 [Voron STL files](https://github.com/VoronDesign/Voron
 
 *Note: I am affiliated with PancakeSlicer*
 
-| Slicer | Median time for all 155 files |
-| --- | ---: |
-| CuraEngine 5.14.1 | 20.61 s |
-| PancakeSlicer 0.6.0 | 35.29 s |
-| PrusaSlicer 2.8.1 | 41.85 s |
-| OrcaSlicer 2.5.4 | 44.28 s |
-| Bambu Studio 02.09.02.65 | 49.34 s |
-| PancakeSlicer 0.5.15 | 50.59 s |
-| SuperSlicer 2.5.59.13 | 57.28 s |
+<img width="1920" height="2400" alt="file-9fcf25d46d8b48bd6d883b8727874771" src="https://github.com/user-attachments/assets/3a29a1ec-84eb-4838-8aa9-70530254d25e" />
+
 
 ## Method
 
