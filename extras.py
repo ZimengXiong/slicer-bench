@@ -18,19 +18,24 @@ from run import models, prepare
 MAC = platform.system() == 'Darwin'
 CAP = 90
 SLICERS = {
+    'dev': ('PancakeSlicer', '0.6.1-dev', '3mf'),
     'new': ('PancakeSlicer', '0.6.0', '3mf'),
+    'old': ('PancakeSlicer', '0.5.15', '3mf'),
+    'bambu': ('Bambu Studio', '02.09.02.65', '3mf'),
+    'super': ('SuperSlicer', '2.5.59.13', '3mf'),
+    'gladius': ('Gladius', '0.3.0a', '3mf'),
     'macslice': ('MacSlice', '6185076', 'stl'),
     'mica': ('Mica', 'ff33da4', '3mf'),
     'three': ('Three_Slicer', '0.5.0', 'stl'),
     'orca': ('OrcaSlicer', '2.5.4', '3mf'),
-    'prusa': ('PrusaSlicer', '2.9.8', '3mf'),
+    'prusa': ('PrusaSlicer', '2.9.8' if MAC else '2.8.1', '3mf'),
     'cura': ('CuraEngine', '5.14.1', 'stl'),
     'qidi': ('QIDI Studio', '2.07.02.73', '3mf'),
     'creality': ('Creality Print', '7.3.3', 'stl'),
     'elegoo': ('ElegooSlicer', '1.5.3.5', '3mf'),
     'goslice': ('GoSlice', '0.5.0', 'stl'),
 }
-PLATE = {'orca', 'qidi', 'creality', 'elegoo'}
+PLATE = {'orca', 'bambu', 'qidi', 'creality', 'elegoo'}
 MACHINE = ['os', 'arch', 'cpu', 'cores', 'ram_gib']
 RESULT = ['wall_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'exit', 'layers', 'extrusion_z_count',
           'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves', 'parts', 'expected_parts',
@@ -55,12 +60,12 @@ def app(name):
     if not MAC:
         return [f'{name}/squashfs-root/AppRun']
     found = [p for p in Path(name).glob('*.app/Contents/MacOS/*')
-             if re.fullmatch(r'(Orca|Prusa|Elegoo)Slicer|QIDIStudio|CrealityPrint', p.name)]
+             if re.fullmatch(r'(Orca|Prusa|Elegoo|Super)Slicer|(Bambu|QIDI)Studio|CrealityPrint', p.name)]
     return ['arch', '-arm64', found[0]]
 
 
 def command(name, model, output, env):
-    if name == 'new':
+    if name in ('dev', 'new', 'old'):
         engine = next(p for p in Path(name).rglob('nonplanar_slice_tool') if p.is_file()).parent
         args = [engine / 'nonplanar_slice_tool', '--center', '175,175',
                 '--profiles', engine / 'resources/profiles',
@@ -71,7 +76,7 @@ def command(name, model, output, env):
                 args.extend(['--set', f'{key}={value}'])
         return [*args, '-o', output, model]
     if name == 'macslice':
-        args = ['macslice/Core/.build/release/macslice', 'slice', model, '-o', output,
+        args = ['macslice-built/macslice', 'slice', model, '-o', output,
                 '--printer', 'voron-24-350', '--filament', 'pla', '--process', 'std-020']
         for setting in ['layerHeight=0.2', 'firstLayerHeight=0.2', 'wallCount=4', 'topLayers=4',
                         'bottomLayers=4', 'infillDensity=40', 'infillPattern=gyroid',
@@ -79,7 +84,7 @@ def command(name, model, output, env):
             args.extend(['--set', f'process.{setting}'])
         return args
     if name == 'mica':
-        args = ['mica/target/release/mica', 'slice', model, '-o', output]
+        args = ['mica-built/mica', 'slice', model, '-o', output]
         for setting in ['bed_shape=0x0,350x0,350x350,0x350', 'layer_height=0.2', 'first_layer_height=0.2',
                         'perimeters=4', 'fill_density=40%', 'fill_pattern=gyroid', 'support_material=0',
                         'skirts=0', 'top_solid_layers=4', 'bottom_solid_layers=4']:
@@ -93,9 +98,11 @@ def command(name, model, output, env):
                 '--infill-percent', '40', '--number-top-layers', '4', '--number-bottom-layers', '4',
                 '--skirt-count', '0']
     if name == 'cura':
-        definitions = next(Path(name).rglob('fdmprinter.def.json'))
         args = slicers.cura(model, output, env)
+        if not MAC:
+            return args
         env.pop('LD_LIBRARY_PATH', None)
+        definitions = next(Path(name).rglob('fdmprinter.def.json'))
         env['CURA_ENGINE_SEARCH_PATH'] = str(definitions.parent.resolve())
         engine = next(Path(name).glob('*.app/Contents/Frameworks/CuraEngine'))
         return ['arch', '-arm64', engine, 'slice', '-j', definitions, *args[5:]]
@@ -103,7 +110,10 @@ def command(name, model, output, env):
         extra = ['--cli', '--need-gcode-file'] if name == 'creality' else ['--orient', '0', '--arrange', '0']
         return [*app(name), *extra, '--load-settings', '../machine.json;../process.json', '--slice', '0',
                 '--outputdir', output.parent.resolve(), model]
-    return [*app(name), *slicers.command('prusa', model, output, env)[1:]]
+    args = slicers.command(name, model, output, env)
+    if name == 'super':
+        args.append('--dont-arrange')
+    return [*app(name), *args[1:]] if MAC else args
 
 
 def invoke(name, model, directory):
@@ -163,7 +173,7 @@ def validate(output, name, folder):
     if name == 'cura':
         log = output.with_name('log').read_bytes()
         reported = float(re.search(rb'Filament \(mm\^3\): ([0-9.eE+-]+)', log)[1])
-    elif name != 'goslice':
+    elif name not in ('goslice', 'gladius'):
         found = re.search(rb'; (?:filament used \[mm\] =|total filament length \[mm\] :|filament used:) ([\d.]+)', raw)
         reported = float(found[1]) * math.pi * 0.875**2
     boxes = (folder / 'boxes.txt').read_text().splitlines()
@@ -184,7 +194,7 @@ def show(output, row):
             print(path.read_bytes()[-2500:].decode(errors='replace'), flush=True)
 
 
-names, plates = sys.argv[1].split(','), list(map(int, sys.argv[2:]))
+trial, names, plates = int(sys.argv[1]), sys.argv[2].split(','), list(map(int, sys.argv[3:]))
 prepare()
 subprocess.run(['c++', '-O3', '-std=c++17', '../plate_check.cpp', '-o', 'check-plate'], check=True)
 info = machine()
@@ -201,14 +211,14 @@ for name in ready:
         print('warmup', name, repr(error), flush=True)
 anchor = True
 with open('extras.csv', 'w', newline='') as f:
-    writer = csv.DictWriter(f, fieldnames=[*MACHINE, 'plate', 'slicer', 'version', 'format', 'position', *RESULT],
+    writer = csv.DictWriter(f, fieldnames=[*MACHINE, 'plate', 'slicer', 'version', 'format', 'trial', 'position', *RESULT],
                             lineterminator='\n')
     writer.writeheader()
     for plate in plates:
-        offset = plate * 3 % len(names)
+        offset = (trial * 5 + plate * 3) % len(names)
         for position, name in enumerate(names[offset:] + names[:offset]):
             title, version, fmt = SLICERS[name]
-            row = dict(info, plate=plate, slicer=title, version=version, format=fmt, position=position,
+            row = dict(info, plate=plate, slicer=title, version=version, format=fmt, trial=trial, position=position,
                        valid=False, status='setup failed')
             if name in ready:
                 folder = Path('nine') / str(plate)
@@ -229,9 +239,9 @@ with open('extras.csv', 'w', newline='') as f:
                     print(repr(error), flush=True)
                     if row['status'] == 'setup failed':
                         row['status'] = 'error'
-            print(plate, title, row.get('wall_s'), row.get('cpu_s'), row['status'], flush=True)
+            print(plate, trial, title, version, row.get('wall_s'), row.get('cpu_s'), row['status'], flush=True)
             writer.writerow(row)
             f.flush()
-            if name == 'new' and not row['valid']:
+            if name == 'dev' and not row['valid']:
                 anchor = False
 sys.exit(not anchor)

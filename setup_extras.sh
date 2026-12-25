@@ -19,6 +19,7 @@ fetch() {
             hdiutil detach mount -force >/dev/null
             ls -d *.app
             ;;
+        *.tar.zip) unzip -p package | tar xf - ;;
         *.zip) unzip -q package ;;
         *) tar xzf package ;;
     esac
@@ -35,11 +36,22 @@ install() {
     mkdir -p "work/$1"
     cd "work/$1"
     case "$1-$os" in
+        dev-Darwin) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.1-dev/PancakeSlicer-0.6.1-dev-mac-arm64.zip ;;
+        dev-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.1-dev/PancakeSlicer-0.6.1-dev-linux-x64.tar.gz ;;
+        old-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.5.15/PancakeSlicer-0.5.15-linux-x64.tar.gz ;;
         new-Darwin) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.0/PancakeSlicer-0.6.0-mac-arm64.zip ;;
         new-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.0/PancakeSlicer-0.6.0-linux-x64.tar.gz ;;
         orca-Darwin) fetch OrcaSlicer/OrcaSlicer/releases/download/v2.5.4/OrcaSlicer_Mac_universal_V2.5.4.dmg ;;
+        orca-Linux) fetch OrcaSlicer/OrcaSlicer/releases/download/v2.5.4/OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage ;;
+        bambu-Darwin) fetch bambulab/BambuStudio/releases/download/v02.09.02.65/Bambu_Studio_v02.09.02.65-20261207204539.dmg ;;
+        bambu-Linux) fetch bambulab/BambuStudio/releases/download/v02.09.02.65/BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage ;;
+        super-Darwin) fetch supermerill/SuperSlicer/releases/download/2.5.59.13/SuperSlicer_2.5.59.13_macos_arm_240701.dmg ;;
+        super-Linux) fetch supermerill/SuperSlicer/releases/download/2.5.59.13/SuperSlicer_2.5.59.13_linux64_240701.tar.zip ;;
+        gladius-Linux) fetch GladiusSlicer/GladiusSlicer/releases/download/v0.3.0a/gladius_slicer.tar.gz ;;
+        prusa-Linux) fetch prusa3d/PrusaSlicer/releases/download/version_2.8.1/PrusaSlicer-2.8.1%2Blinux-x64-newer-distros-GTK3-202409181416.AppImage ;;
         prusa-Darwin) fetch prusa3d/PrusaSlicer/releases/download/version_2.9.8/PrusaSlicer-2.9.8.dmg ;;
         cura-Darwin) fetch Ultimaker/Cura/releases/download/5.14.1/UltiMaker-Cura-5.14.1-macos-ARM64.dmg ;;
+        cura-Linux) fetch Ultimaker/Cura/releases/download/5.14.1/UltiMaker-Cura-5.14.1-linux-X64.AppImage ;;
         qidi-Darwin) fetch QIDITECH/QIDIStudio/releases/download/v2.07.02.73/QIDIStudio_v02.07.02.73_MacOS_universal.dmg ;;
         qidi-Linux) fetch QIDITECH/QIDIStudio/releases/download/v2.07.02.73/QIDIStudio_v02.07.02.73_Ubuntu24.AppImage ;;
         elegoo-Darwin) fetch elegooofficial/ElegooSlicer/releases/download/v1.5.3.5/ElegooSlicer_Mac_arm64_V1.5.3.5.dmg ;;
@@ -61,15 +73,36 @@ install() {
                 limits+=(-Xswiftc -Xfrontend -Xswiftc "$flag")
             done
             swift build -c release --product macslice "${limits[@]}"
+            cp .build/release/macslice "$root/work/macslice-built/"
+            find .build/release/ -maxdepth 1 -name '*.bundle' -exec cp -R {} "$root/work/macslice-built/" \;
             ;;
         mica-*)
             source_at steenfeldt/mica-slicer ff33da43fafb00d0e13954a21538f5360d1bbecc
             rustup toolchain install stable --profile minimal -c clippy -c rustfmt
             cargo build --release --locked -p mica-cli
-            HOME=$root/work/home XDG_CONFIG_HOME=$root/work/home XDG_CACHE_HOME=$root/work/home target/release/mica profiles fetch
+            cp target/release/mica "$root/work/mica-built/"
+            home=$root/work/mica-built/home
+            mkdir -p "$home"
+            HOME=$home XDG_CONFIG_HOME=$home XDG_CACHE_HOME=$home target/release/mica profiles fetch
             ;;
     esac
 }
+
+if [[ $1 == --build ]]; then
+    mkdir -p "work/$2-built"
+    install "$2"
+    exit
+fi
+
+if [[ $1 == --one && -d work/$2-built ]]; then
+    [[ $2 != mica ]] || cp -R work/mica-built/home/. work/home/
+    exit
+fi
+
+if [[ $1 == --one && ($2 == macslice || $2 == mica) ]]; then
+    echo "$2 was not built"
+    exit 1
+fi
 
 if [[ $1 == --one ]]; then
     install "$2"

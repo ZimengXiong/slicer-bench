@@ -21,7 +21,7 @@ EXTRA = {
     "prusa_flatpak": "2.9.8",
     "classic": "1.3.0",
 }
-CI = {"gladius": "0.3.0a"}
+CI = {"gladius": "0.3.0a", "dev": "0.6.1-dev"}
 VERSIONS = ORIGINAL | EXTRA
 PLATE = {"orca", "bambu", "qidi", "elegoo", "snap", "flash", "any"}
 
@@ -70,7 +70,7 @@ def cura(model, output, env):
 
 
 def command(name, model, output, env):
-    if name in ("new", "old"):
+    if name in ("dev", "new", "old"):
         return pancake(name, model, output)
     if name == "cura":
         return cura(model, output, env)

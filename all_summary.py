@@ -1,0 +1,83 @@
+import csv
+import sys
+from pathlib import Path
+from statistics import geometric_mean, median
+
+PLATES = [1, 2, 4]
+TRIALS = {'ubuntu-24.04': 3, 'macos-15': 2, 'windows-latest': 3}
+TITLES = {'ubuntu-24.04': 'Linux x64 (ubuntu-24.04)', 'macos-15': 'macOS arm64 (macos-15)',
+          'windows-latest': 'Windows x64 (windows-latest)'}
+NAMES = {
+    'dev': 'PancakeSlicer', 'new': 'PancakeSlicer', 'old': 'PancakeSlicer', 'orca': 'OrcaSlicer',
+    'prusa': 'PrusaSlicer', 'cura': 'CuraEngine', 'bambu': 'Bambu Studio', 'super': 'SuperSlicer',
+    'gladius': 'Gladius',
+}
+COLUMNS = ['os', 'arch', 'cpu', 'cores', 'ram_gib', 'plate', 'slicer', 'version', 'format', 'trial', 'position',
+           'wall_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'layers', 'extrusion_z_count', 'max_print_z_mm',
+           'filament_mm3', 'reported_mm3', 'moves', 'parts', 'outside', 'half_turn', 'valid', 'status', 'ratio']
+DEV = 'PancakeSlicer 0.6.1-dev'
+
+rows = []
+for path in sorted(Path(sys.argv[1]).rglob('*.csv')):
+    with path.open() as f:
+        for r in csv.DictReader(f):
+            if path.name == 'fast.csv':
+                r.update(os='windows-latest', arch='AMD64', slicer=NAMES[r['slicer']])
+            rows.append(r)
+
+
+def label(r):
+    return f"{r['slicer']} {r['version']}"
+
+
+runs = {(r['os'], label(r), int(r['plate']), int(r['trial'])): r for r in rows}
+for r in rows:
+    base = runs.get((r['os'], DEV, int(r['plate']), int(r['trial'])))
+    paired = base and base['valid'] == r['valid'] == 'True'
+    r['ratio'] = f"{float(r['wall_s']) / float(base['wall_s']):.4f}" if paired else ''
+rows.sort(key=lambda r: (r['os'], int(r['plate']), int(r['trial']), int(r['position'])))
+with open('all-slicers.csv', 'w', newline='') as f:
+    writer = csv.DictWriter(f, fieldnames=COLUMNS, restval='', extrasaction='ignore', lineterminator='\n')
+    writer.writeheader()
+    writer.writerows(rows)
+
+
+def table(header, lines):
+    print('| ' + ' | '.join(header) + ' |')
+    print('| ---: | --- |' + ' ---: |' * (len(header) - 2))
+    for line in lines:
+        print('| ' + ' | '.join(map(str, line)) + ' |')
+    print()
+
+
+complete = True
+print('Ratio is wall time over PancakeSlicer 0.6.1-dev on the same VM, above 1 is slower.')
+print('Each plate is the median over VMs, with the lowest and highest VM in brackets.\n')
+for system, trials in TRIALS.items():
+    cells = [(p, t) for p in PLATES for t in range(1, trials + 1)]
+    ranked, dropped = [], []
+    for name in dict.fromkeys(label(r) for r in rows if r['os'] == system):
+        group = {c: runs[system, name, *c] for c in cells if (system, name, *c) in runs}
+        ratios = {p: [float(group[c]['ratio']) for c in cells if c[0] == p and c in group and group[c]['ratio']]
+                  for p in PLATES}
+        good = sum(map(len, ratios.values()))
+        if good < len(cells):
+            dropped.append(f"{name}: {good}/{len(cells)} valid ({', '.join(sorted({r['status'] for r in group.values()}))})")
+            continue
+        walls = [median(float(group[c]['wall_s']) for c in cells if c[0] == p) for p in PLATES]
+        peak = max(int(r['peak_rss_kib']) for r in group.values()) // 1024
+        ranked.append((geometric_mean(median(v) for v in ratios.values()), [
+            name, *(f'{median(v):.2f} ({min(v):.2f} to {max(v):.2f})' for v in ratios.values()),
+            *(f'{w:.2f}' for w in walls), peak, f'{good}/{len(cells)}']))
+    ranked.sort(key=lambda x: x[0])
+    print(f'## {TITLES[system]}\n')
+    table(['#', 'Slicer', 'Geomean ratio', *(f'P{p} ratio' for p in PLATES), *(f'P{p} median s' for p in PLATES),
+           'Peak MiB', 'Valid'],
+          [[i, line[0], f'{score:.3f}', *line[1:]] for i, (score, line) in enumerate(ranked, 1)])
+    for line in dropped:
+        print(line + ', left out\n')
+    for p, t in cells:
+        r = next((r for r in rows if r['os'] == system and (int(r['plate']), int(r['trial'])) == (p, t)), None)
+        print(f"Plate {p} VM {t}: {r['cpu']}, {r['cores']} cores, {r['ram_gib']} GiB\n" if r else f'Plate {p} VM {t}: missing\n')
+    complete &= bool(ranked) and not dropped and all((system, DEV, *c) in runs for c in cells)
+sys.exit(not complete)

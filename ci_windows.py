@@ -7,13 +7,14 @@ from pathlib import Path
 
 import slicers
 import winproc
-from ci_plate import ORDER, VERSIONS, fields
+from ci_plate import VERSIONS, fields
 from plate import validate
 from run import models, prepare
 from slicers import PLATE
 
 CAP = 90
 PROGRAMS = {
+    'dev': 'dev/resources/engine/nonplanar_slice_tool.exe',
     'new': 'new/resources/engine/nonplanar_slice_tool.exe',
     'old': 'old/resources/engine/nonplanar_slice_tool.exe',
     'orca': 'orca/orca-slicer.exe',
@@ -23,6 +24,8 @@ PROGRAMS = {
     'cura': 'cura/CuraEngine.exe',
     'gladius': 'gladius/gladius_slicer.exe',
 }
+
+ORDER = list(PROGRAMS)
 
 
 def powershell(script):
@@ -46,7 +49,7 @@ def command(name, model, output, env):
         definitions = program.parent / 'share/cura/resources/definitions'
         env['CURA_ENGINE_SEARCH_PATH'] = str(definitions)
         return [program, 'slice', '-j', definitions / 'fdmprinter.def.json', *args[5:]]
-    if name in ('new', 'old'):
+    if name in ('dev', 'new', 'old'):
         args = pancake(program.parent, model, output)
         return [program, '--center', '175,175', *args]
     args = slicers.command(name, model, output, env)[1:]
@@ -135,7 +138,7 @@ if __name__ == '__main__':
         writer = csv.DictWriter(f, fieldnames=[*fields(machine), 'processes', 'status'], lineterminator='\n')
         writer.writeheader()
         for plate in plates:
-            offset = (trial * 3 + plate) % len(ORDER)
+            offset = (trial * 3 + plate * 2) % len(ORDER)
             for position, name in enumerate(ORDER[offset:] + ORDER[:offset]):
                 row = measure(plate, name, trial, position, machine)
                 if not row['valid']:
