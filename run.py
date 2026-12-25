@@ -1,24 +1,25 @@
 import csv
 import os
 import random
-import resource
 import struct
 import subprocess
+import sys
 import time
 from pathlib import Path
 
-from slicers import VERSIONS, command
+from slicers import ORIGINAL, EXTRA, PLATE, VERSIONS, command
 from validate import inspect_gcode
 
 
 def cpu_seconds():
+    import resource
     usage = resource.getrusage(resource.RUSAGE_CHILDREN)
     return usage.ru_utime + usage.ru_stime
 
 
 def slice_one(name, model, directory):
     directory.mkdir(parents=True, exist_ok=True)
-    filename = "plate_1.gcode" if name in ("orca", "bambu") else "p.gcode"
+    filename = "plate_1.gcode" if name in PLATE else "p.gcode"
     output = directory / filename
     output.unlink(missing_ok=True)
     env = os.environ.copy()
@@ -35,13 +36,13 @@ def slice_one(name, model, directory):
 
 
 def models():
-    paths = sorted(Path("kit/STLs").rglob("*.[sS][tT][lL]"))
+    paths = sorted(Path("kit/STLs").rglob("*.[sS][tT][lL]"), key=lambda p: p.parts)
     random.Random(24).shuffle(paths)
     return paths
 
 
-def measure(paths):
-    names = list(VERSIONS)
+def measure(paths, group):
+    names = list(group)
     for trial in (1, 2, 3):
         for name in names:
             slice_one(name, paths[0], Path("warm") / name)
@@ -65,10 +66,9 @@ def geometry(model):
     return triangles, round(max(heights) - min(heights), 5)
 
 
-def save(paths, timings):
-
+def save(paths, timings, filename="results.csv"):
     shapes = [geometry(model) for model in paths]
-    with open("results.csv", "w", newline="") as file:
+    with open(filename, "w", newline="") as file:
         for number, (trial, index, name, output, ns, threads) in enumerate(timings):
             triangles, height = shapes[index]
             row = dict(
@@ -97,6 +97,7 @@ if __name__ == "__main__":
     paths = models()
     if len(paths) != 155:
         raise ValueError("Expected 155 STL files")
-    timings = list(measure(paths))
+    group = EXTRA if "--extra" in sys.argv else ORIGINAL
+    timings = list(measure(paths, group))
     print("Checking G-code", flush=True)
-    save(paths, timings)
+    save(paths, timings, "extra.csv" if group is EXTRA else "results.csv")

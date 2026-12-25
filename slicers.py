@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-VERSIONS = {
+ORIGINAL = {
     "new": "0.6.0",
     "old": "0.5.15",
     "orca": "2.5.4",
@@ -10,6 +10,20 @@ VERSIONS = {
     "super": "2.5.59.13",
     "cura": "5.14.1",
 }
+
+
+EXTRA = {
+    "qidi": "2.07.02.73",
+    "elegoo": "1.5.3.5",
+    "snap": "2.4.3",
+    "flash": "1.7.8",
+    "any": "2.0.0.7",
+    "prusa_flatpak": "2.9.8",
+    "classic": "1.3.0",
+}
+CI = {"gladius": "0.3.0a", "dev": "0.6.1-dev"}
+VERSIONS = ORIGINAL | EXTRA
+PLATE = {"orca", "bambu", "qidi", "elegoo", "snap", "flash", "any"}
 
 
 def pancake(name, model, output):
@@ -56,24 +70,49 @@ def cura(model, output, env):
 
 
 def command(name, model, output, env):
-    if name in ("new", "old"):
+    if name in ("dev", "new", "old"):
         return pancake(name, model, output)
     if name == "cura":
         return cura(model, output, env)
-    if name in ("orca", "bambu"):
+    if name == "gladius":
+        identity = [[float(i == j) for j in range(4)] for i in range(4)]
         return [
-            f"{name}/squashfs-root/AppRun",
+            "gladius/target/x86_64-unknown-linux-gnu/release/gladius_slicer",
+            "-s", Path("../gladius.json").resolve(), "-o", output,
+            json.dumps({"Raw": [str(model), identity]}),
+        ]
+    if name in PLATE:
+        app = f"{name}/squashfs-root/AppRun"
+        if name == "any":
+            env["LD_LIBRARY_PATH"] = str(Path("any/usr/lib").resolve())
+            app = "any/usr/bin/AnycubicSlicerNext"
+        return [
+            app,
             "--load-settings", "../machine.json;../process.json",
             "--slice", "0", "--orient", "0", "--arrange", "1",
             "--outputdir", output.parent, model,
         ]
-    program = "super/superslicer" if name == "super" else "prusa/squashfs-root/AppRun"
-    return [
-        program, "--export-gcode", "--nozzle-diameter", "0.4",
+    settings = [
+        "--nozzle-diameter", "0.4",
         "--filament-diameter", "1.75", "--layer-height", "0.2",
         "--first-layer-height", "0.2", "--perimeters", "4",
-        "--fill-density", "40%", "--fill-pattern", "gyroid",
+        "--fill-density", "40%", "--fill-pattern", "grid" if name == "classic" else "gyroid",
         "--top-solid-layers", "4", "--bottom-solid-layers", "4",
         "--skirts", "0", "--bed-shape", "0x0,350x0,350x350,0x350",
-        "--center", "175,175", "--output", output, model,
     ]
+    if name == "classic":
+        env["LD_LIBRARY_PATH"] = str(Path("classic/Slic3r/bin").resolve())
+        return [
+            "classic/Slic3r/perl-local", "-Iclassic/Slic3r/local-lib/lib/perl5",
+            "classic/Slic3r/slic3r.pl", *settings, "--print-center", "175,175",
+            "--layer-gcode", "layer.txt", "--output", output, model,
+        ]
+    if name == "prusa_flatpak":
+        env["FLATPAK_USER_DIR"] = str(Path("flat").resolve())
+        program = [
+            "flatpak", "run", "--command=prusa-slicer", f"--filesystem={Path.cwd()}",
+            "com.prusa3d.PrusaSlicer",
+        ]
+    else:
+        program = ["super/superslicer" if name == "super" else "prusa/squashfs-root/AppRun"]
+    return [*program, "--export-gcode", *settings, "--center", "175,175", "--output", output, model]
