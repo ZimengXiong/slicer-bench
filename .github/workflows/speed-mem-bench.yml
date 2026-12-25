@@ -3,7 +3,7 @@ name: speed-mem-bench
 on:
   workflow_dispatch:
   push:
-    branches: [ci/3os-v061-speed-and-mem]
+    branches: [ci/apples-to-apples-configs]
 
 permissions:
   contents: read
@@ -48,17 +48,18 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - {os: ubuntu-24.04, name: vm 1, trial: 1, plates: 1 2 4, slicers: &linux dev low new old orca prusa bambu super cura mica}
+          - {os: ubuntu-24.04, name: vm 1, trial: 1, plates: 1 2 4, slicers: &linux dev low new old orca prusa bambu super cura mica gladius}
           - {os: ubuntu-24.04, name: vm 2, trial: 2, plates: 1 2 4, slicers: *linux}
           - {os: ubuntu-24.04, name: vm 3, trial: 3, plates: 1 2 4, slicers: *linux}
           - {os: ubuntu-24.04, name: memory a, trial: 11, plates: 7, slicers: dev low new old}
-          - {os: ubuntu-24.04, name: memory b, trial: 12, plates: 7, slicers: orca prusa bambu super cura}
-          - {os: ubuntu-24.04, name: gcode, trial: 21, plates: 1 2 4, slicers: dev low new old orca, keep: 1}
+          - {os: ubuntu-24.04, name: memory b, trial: 12, plates: 7, slicers: orca prusa bambu super cura gladius}
+          - {os: ubuntu-24.04, name: gcode, trial: 21, plates: 1 2 4, slicers: *linux, keep: 1}
           - {os: macos-15, name: vm 1, trial: 1, plates: 1 2 4, slicers: &mac dev low new old orca prusa bambu super cura mica macslice}
           - {os: macos-15, name: vm 2, trial: 2, plates: 1 2 4, slicers: *mac}
           - {os: macos-15, name: memory a, trial: 11, plates: 7, slicers: dev low new macslice}
           - {os: macos-15, name: memory b, trial: 12, plates: 7, slicers: orca bambu cura}
           - {os: macos-15, name: memory c, trial: 13, plates: 7, slicers: old prusa super}
+          - {os: macos-15, name: gcode, trial: 21, plates: 1 2 4, slicers: *mac, keep: 1}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -106,13 +107,19 @@ jobs:
         with:
           name: bench-${{ matrix.job.os }}-${{ matrix.job.trial }}
           path: work/extras.csv
+      - name: Compare G-code
+        if: ${{ !cancelled() && matrix.job.keep }}
+        shell: bash
+        run: python3 parity.py work/keep | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && matrix.job.keep }}
         run: zstd -T0 -q work/keep/*.gcode && ls -l work/keep
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && matrix.job.keep }}
         with:
-          name: gcode
-          path: work/keep/*.zst
+          name: gcode-${{ matrix.job.os }}
+          path: |
+            work/keep/*.zst
+            work/parity.json
           compression-level: 0
 
   windows:
@@ -125,6 +132,7 @@ jobs:
     env:
       PYTHONUTF8: 1
       SLICERS: ${{ matrix.job.slicers }}
+      KEEP: ${{ matrix.job.keep }}
     strategy:
       fail-fast: false
       matrix:
@@ -138,6 +146,7 @@ jobs:
           - {name: memory a, trial: 11, plates: 7, slicers: dev low new}
           - {name: memory b, trial: 12, plates: 7, slicers: old orca cura}
           - {name: memory c, trial: 13, plates: 7, slicers: prusa bambu super}
+          - {name: gcode, trial: 21, plates: 1 2 4, slicers: *all, keep: 1}
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
@@ -159,6 +168,14 @@ jobs:
         with:
           name: bench-windows-${{ matrix.job.trial }}-${{ matrix.job.plates }}
           path: work/fast.csv
+      - name: Compare G-code
+        if: ${{ !cancelled() && matrix.job.keep }}
+        run: python parity.py work/keep | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.job.keep }}
+        with:
+          name: gcode-windows
+          path: work/parity.json
 
   aggregate:
     needs: [unix, windows]
