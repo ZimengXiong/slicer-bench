@@ -4,7 +4,7 @@ Slicing time and peak memory on GitHub's Linux, macOS and Windows runners, using
 
 *Note: I am affiliated with PancakeSlicer*
 
-All numbers below come from [this GitHub Actions run](https://github.com/ZimengXiong/slicer-bench/actions/runs/51722702761). The logs, results and Linux G-code are attached to it. GitHub deletes them after a while, so the results are also in [speed-and-memory.csv](speed-and-memory.csv).
+All numbers below come from [this GitHub Actions run](https://github.com/ZimengXiong/slicer-bench/actions/runs/51724750192). The logs, results and Linux G-code are attached to it. GitHub deletes them after a while, so the results are also in [speed-and-memory.csv](speed-and-memory.csv).
 
 ## Slicing time
 
@@ -15,16 +15,16 @@ Time relative to PancakeSlicer 0.6.1-dev on plates 1, 2 and 4. Lower is faster.
 | Slicer | Linux | macOS | Windows |
 | --- | ---: | ---: | ---: |
 | PancakeSlicer 0.6.1-dev | 1.00× | 1.00× | 1.00× |
-| PancakeSlicer 0.6.1-dev `--low-memory` | 1.12× | 1.12× | 1.12× |
-| CuraEngine 5.14.1 | 1.57× | 1.70× | 1.46× |
-| PancakeSlicer 0.6.0 | 2.29× | 2.59× | 1.90× |
-| OrcaSlicer 2.5.4 | 2.87× | 3.31× | 2.07× |
-| PrusaSlicer 2.8.1 (2.9.8 on macOS) | 3.27× | 4.13× | 2.72× |
-| PancakeSlicer 0.5.15 | 3.73× | | 3.32× |
-| Mica ff33da4 | 3.48× | 4.03× | |
-| SuperSlicer 2.5.59.13 | 4.01× | 3.66× | 3.69× |
-| Bambu Studio 02.09.02.65 | 4.03× | 4.93× | 3.40× |
-| MacSlice 6185076 | | 4.67× | |
+| PancakeSlicer 0.6.1-dev `--low-memory` | 1.10× | 1.19× | 1.08× |
+| CuraEngine 5.14.1 | 1.54× | 1.60× | 1.48× |
+| PancakeSlicer 0.6.0 | 2.33× | 2.45× | 1.84× |
+| OrcaSlicer 2.5.4 | 2.85× | 3.00× | 2.05× |
+| PrusaSlicer 2.8.1 (2.9.8 on macOS) | 3.25× | 3.65× | 2.63× |
+| PancakeSlicer 0.5.15 | 3.60× | 3.38× | 3.26× |
+| Mica ff33da4 | 3.54× | 3.40× | |
+| SuperSlicer 2.5.59.13 | 3.95× | 3.55× | 3.66× |
+| Bambu Studio 02.09.02.65 | 4.02× | 4.53× | 3.31× |
+| MacSlice 6185076 | | 4.26× | |
 
 An empty cell means we didn't run that slicer on that system.
 
@@ -36,16 +36,16 @@ Plate 7, which has 28 parts. One run per slicer and system. 1 MB here is 1024 ×
 
 | Slicer | Linux | macOS | Windows |
 | --- | ---: | ---: | ---: |
-| PancakeSlicer 0.6.1-dev `--low-memory` | 292 MB | 314 MB | 286 MB |
-| PancakeSlicer 0.6.1-dev | 507 MB | 613 MB | 540 MB |
-| CuraEngine 5.14.1 | 857 MB | 866 MB | 559 MB |
-| SuperSlicer 2.5.59.13 | 1,050 MB | 1,272 MB | 1,182 MB |
-| PrusaSlicer 2.8.1 (2.9.8 on macOS) | 1,506 MB | 1,520 MB | 1,522 MB |
-| PancakeSlicer 0.6.0 | 1,888 MB | 1,955 MB | 1,771 MB |
-| MacSlice 6185076 | | 2,147 MB | |
-| PancakeSlicer 0.5.15 | 2,248 MB | | 2,219 MB |
-| OrcaSlicer 2.5.4 | 2,544 MB | 2,193 MB | 2,200 MB |
-| Bambu Studio 02.09.02.65 | 2,611 MB | 2,257 MB | 2,388 MB |
+| PancakeSlicer 0.6.1-dev `--low-memory` | 291 MB | 323 MB | 291 MB |
+| PancakeSlicer 0.6.1-dev | 506 MB | 585 MB | 539 MB |
+| CuraEngine 5.14.1 | 857 MB | 866 MB | 569 MB |
+| SuperSlicer 2.5.59.13 | 1,051 MB | 1,268 MB | 1,182 MB |
+| PrusaSlicer 2.8.1 (2.9.8 on macOS) | 1,483 MB | 1,933 MB | 1,528 MB |
+| PancakeSlicer 0.6.0 | 1,905 MB | 1,956 MB | 1,753 MB |
+| MacSlice 6185076 | | 2,083 MB | |
+| PancakeSlicer 0.5.15 | 2,267 MB | 2,171 MB | 2,209 MB |
+| OrcaSlicer 2.5.4 | 2,551 MB | 2,168 MB | 2,186 MB |
+| Bambu Studio 02.09.02.65 | 2,659 MB | 2,220 MB | 2,386 MB |
 
 Mica is missing because its plate 7 G-code stopped short of the full height in a test run on macOS, so we left it out of this plate on every system. Memory for plates 1, 2 and 4 is in the CSV.
 
@@ -80,10 +80,10 @@ We made these OrcaSlicer files on our own Linux machine with the profiles in [or
 
 **Memory.** We record the most physical memory the slicer used at any moment, as reported by the system: `ru_maxrss` on Linux and macOS, `PeakWorkingSetSize` on Windows. Before each job we check this with a small program that fills 300 MB. It reads about 310 MB on all three systems.
 
-**Checks.** For every file we check the layer count, the print height, that every part is there at its full height, and that nothing is printed outside the parts. We also add up the extruded filament and compare it with what the slicer reports. All 273 slices in this run passed.
+**Checks.** For every file we check the layer count, the print height, that every part is there at its full height, and that nothing is printed outside the parts. We also add up the extruded filament and compare it with what the slicer reports. All 280 slices in this run passed.
 
 ## Run it
 
-Fork the repo and start `speed-mem-bench` from the Actions tab. It takes about 10 minutes, or about 15 the first time. The workflow is in [speed-mem-bench.yml](.github/workflows/speed-mem-bench.yml).
+Fork the repo and start `speed-mem-bench` from the Actions tab. It takes about 10 minutes, or about 17 the first time. The workflow is in [speed-mem-bench.yml](.github/workflows/speed-mem-bench.yml).
 
 The older test, which sliced all 155 files one at a time on a Ryzen 9 9950X, is in [results.csv](results.csv).
