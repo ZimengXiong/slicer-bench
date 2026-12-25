@@ -8,13 +8,15 @@ from pathlib import Path
 import slicers
 import winproc
 from ci_plate import VERSIONS, fields
+from gcode import digest
 from plate import validate
 from run import models, prepare
 from slicers import PLATE
 
-CAP = 90
+CAP = 300
 PROGRAMS = {
     'dev': 'dev/resources/engine/nonplanar_slice_tool.exe',
+    'low': 'dev/resources/engine/nonplanar_slice_tool.exe',
     'new': 'new/resources/engine/nonplanar_slice_tool.exe',
     'old': 'old/resources/engine/nonplanar_slice_tool.exe',
     'orca': 'orca/orca-slicer.exe',
@@ -22,10 +24,9 @@ PROGRAMS = {
     'prusa': 'prusa/*/prusa-slicer-console.exe',
     'super': 'super/*/superslicer_console.exe',
     'cura': 'cura/CuraEngine.exe',
-    'gladius': 'gladius/gladius_slicer.exe',
 }
 
-ORDER = list(PROGRAMS)
+ORDER = os.environ['SLICERS'].split()
 
 
 def powershell(script):
@@ -49,8 +50,10 @@ def command(name, model, output, env):
         definitions = program.parent / 'share/cura/resources/definitions'
         env['CURA_ENGINE_SEARCH_PATH'] = str(definitions)
         return [program, 'slice', '-j', definitions / 'fdmprinter.def.json', *args[5:]]
-    if name in ('dev', 'new', 'old'):
+    if name in ('dev', 'low', 'new', 'old'):
         args = pancake(program.parent, model, output)
+        if name == 'low':
+            args.append('--low-memory')
         return [program, '--center', '175,175', *args]
     args = slicers.command(name, model, output, env)[1:]
     if name in PLATE:
@@ -94,7 +97,7 @@ def show(output):
 def measure(plate, name, trial, position, machine):
     folder = Path('nine') / str(plate)
     fmt = 'stl' if name == 'cura' else '3mf'
-    row = dict(plate=plate, slicer=name, version=VERSIONS[name], format=fmt, trial=trial,
+    row = dict(plate=plate, slicer=name, version=VERSIONS.get(name, '0.6.1-dev (low-mem)'), format=fmt, trial=trial,
                position=position, valid=False, **machine)
     output = folder / name / 'p.gcode'
     try:
@@ -110,6 +113,8 @@ def measure(plate, name, trial, position, machine):
     if not row['valid']:
         print(row, flush=True)
         show(output)
+    if name in ('dev', 'low', 'new', 'old', 'orca') and output.exists():
+        row['gcode_sha'] = digest(output)
     output.unlink(missing_ok=True)
     print(plate, trial, name, row.get('wall_s'), row.get('cpu_s'), row.get('peak_rss_kib'), row['status'], flush=True)
     return row
@@ -124,6 +129,10 @@ if __name__ == '__main__':
     machine = hardware()
     print(machine, flush=True)
     print('Defender realtime off:', powershell('(Get-MpPreference).DisableRealtimeMonitoring').strip(), flush=True)
+    with open('memtest', 'wb') as log:
+        test = winproc.run([sys.executable, '-c', "b = bytearray(b'x') * (300 << 20)"], log, os.environ.copy(), CAP)
+    print('300 MiB test process reads', test['peak_rss_kib'] / 1024, 'MiB', test, flush=True)
+    assert test['code'] == 0 and 300 <= test['peak_rss_kib'] / 1024 < 330
     small = models()[0]
     for name in ORDER:
         try:
@@ -135,7 +144,7 @@ if __name__ == '__main__':
             print('warmup', name, repr(error), flush=True)
     failed = []
     with open('fast.csv', 'w', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=[*fields(machine), 'processes', 'status'], lineterminator='\n')
+        writer = csv.DictWriter(f, fieldnames=[*fields(machine), 'processes', 'status', 'gcode_sha'], lineterminator='\n')
         writer.writeheader()
         for plate in plates:
             offset = (trial * 3 + plate * 2) % len(ORDER)

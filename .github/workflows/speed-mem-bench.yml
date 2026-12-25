@@ -1,16 +1,16 @@
-name: all-slicers-bench
+name: speed-mem-bench
 
 on:
   workflow_dispatch:
   push:
-    branches: [ci/3os-all-slicers-v061]
+    branches: [ci/3os-v061-speed-and-mem]
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: all-slicers-bench-${{ github.ref }}
+  group: speed-mem-bench-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,26 +31,34 @@ jobs:
         id: cache
         with:
           path: work/${{ matrix.slicer }}-built
-          key: ${{ matrix.slicer }}-${{ matrix.runner }}-${{ hashFiles('setup_extras.sh', 'split_crc.py') }}
+          key: ${{ matrix.slicer }}-${{ matrix.runner }}-1
       - if: steps.cache.outputs.cache-hit != 'true'
         run: bash setup_extras.sh --build ${{ matrix.slicer }}
 
   unix:
-    name: ${{ matrix.os }} plates ${{ matrix.plates }} vm ${{ matrix.trial }}
+    name: ${{ matrix.job.os }} ${{ matrix.job.name }}
     needs: build
     if: ${{ !cancelled() }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    runs-on: ${{ matrix.job.os }}
+    timeout-minutes: 25
     env:
-      SLICERS: ${{ matrix.os == 'macos-15' && 'dev new orca prusa bambu super cura macslice mica elegoo creality qidi three' || 'dev new old orca prusa bambu super cura gladius mica three qidi creality elegoo' }}
+      SLICERS: ${{ matrix.job.slicers }}
+      KEEP: ${{ matrix.job.keep }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
-        plates: ['1 2', '4']
-        trial: [1, 2, 3]
-        exclude:
-          - {os: macos-15, trial: 3}
+        job:
+          - {os: ubuntu-24.04, name: vm 1, trial: 1, plates: 1 2 4, slicers: &linux dev low new old orca prusa bambu super cura mica}
+          - {os: ubuntu-24.04, name: vm 2, trial: 2, plates: 1 2 4, slicers: *linux}
+          - {os: ubuntu-24.04, name: vm 3, trial: 3, plates: 1 2 4, slicers: *linux}
+          - {os: ubuntu-24.04, name: memory a, trial: 11, plates: 7, slicers: dev low new old mica}
+          - {os: ubuntu-24.04, name: memory b, trial: 12, plates: 7, slicers: orca prusa bambu super cura}
+          - {os: ubuntu-24.04, name: gcode, trial: 21, plates: 1 2 4, slicers: dev low new old orca, keep: 1}
+          - {os: macos-15, name: vm 1, trial: 1, plates: 1 2 4, slicers: &mac dev low new orca prusa bambu super cura mica macslice}
+          - {os: macos-15, name: vm 2, trial: 2, plates: 1 2 4, slicers: *mac}
+          - {os: macos-15, name: memory a, trial: 11, plates: 7, slicers: dev low new macslice}
+          - {os: macos-15, name: memory b, trial: 12, plates: 7, slicers: orca bambu cura}
+          - {os: macos-15, name: memory c, trial: 13, plates: 7, slicers: prusa super mica}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -59,12 +67,12 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: work/mica-built
-          key: mica-${{ matrix.os }}-${{ hashFiles('setup_extras.sh', 'split_crc.py') }}
+          key: mica-${{ matrix.job.os }}-1
       - uses: actions/cache/restore@v6
         if: runner.os == 'macOS'
         with:
           path: work/macslice-built
-          key: macslice-${{ matrix.os }}-${{ hashFiles('setup_extras.sh', 'split_crc.py') }}
+          key: macslice-${{ matrix.job.os }}-1
       - name: Set up
         run: |
           (
@@ -76,7 +84,7 @@ jobs:
           apt=$!
           (
             bash setup.sh --kit
-            python3 pack.py --nine ${{ matrix.plates }}
+            python3 pack.py --nine ${{ matrix.job.plates }}
             cd work
             shasum -a 256 -c --ignore-missing ../plates.sha256
             echo "plates done $SECONDS"
@@ -92,15 +100,23 @@ jobs:
             Xvfb :99 -screen 0 1280x1024x24 >/dev/null 2>&1 &
             export DISPLAY=:99
           fi
-          python3 extras.py ${{ matrix.trial }} "${SLICERS// /,}" ${{ matrix.plates }}
+          python3 extras.py ${{ matrix.job.trial }} "${SLICERS// /,}" ${{ matrix.job.plates }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: bench-${{ matrix.os }}-${{ matrix.trial }}-${{ matrix.plates }}
+          name: bench-${{ matrix.job.os }}-${{ matrix.job.trial }}
           path: work/extras.csv
+      - if: ${{ !cancelled() && matrix.job.keep }}
+        run: zstd -T0 -q work/keep/*.gcode && ls -l work/keep
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.job.keep }}
+        with:
+          name: gcode
+          path: work/keep/*.zst
+          compression-level: 0
 
   windows:
-    name: windows-latest plates ${{ matrix.plates }} vm ${{ matrix.trial }}
+    name: windows-latest ${{ matrix.job.name }}
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:
@@ -108,11 +124,20 @@ jobs:
         shell: bash
     env:
       PYTHONUTF8: 1
+      SLICERS: ${{ matrix.job.slicers }}
     strategy:
       fail-fast: false
       matrix:
-        plates: ['1 2', '4']
-        trial: [1, 2, 3]
+        job:
+          - {name: plates 1 2 vm 1, trial: 1, plates: 1 2, slicers: &all dev low new old orca prusa bambu super cura}
+          - {name: plates 1 2 vm 2, trial: 2, plates: 1 2, slicers: *all}
+          - {name: plates 1 2 vm 3, trial: 3, plates: 1 2, slicers: *all}
+          - {name: plate 4 vm 1, trial: 1, plates: 4, slicers: *all}
+          - {name: plate 4 vm 2, trial: 2, plates: 4, slicers: *all}
+          - {name: plate 4 vm 3, trial: 3, plates: 4, slicers: *all}
+          - {name: memory a, trial: 11, plates: 7, slicers: dev low new}
+          - {name: memory b, trial: 12, plates: 7, slicers: old orca cura}
+          - {name: memory c, trial: 13, plates: 7, slicers: prusa bambu super}
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
@@ -120,7 +145,7 @@ jobs:
         run: |
           (
             bash setup.sh --kit
-            python pack.py --nine ${{ matrix.plates }}
+            python pack.py --nine ${{ matrix.job.plates }}
             cd work
             sha256sum -c --ignore-missing ../plates.sha256
             echo "plates done $SECONDS"
@@ -128,11 +153,11 @@ jobs:
           plates=$!
           bash setup_windows.sh
           wait $plates
-      - run: python ci_windows.py ${{ matrix.trial }} ${{ matrix.plates }}
+      - run: python ci_windows.py ${{ matrix.job.trial }} ${{ matrix.job.plates }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: bench-windows-${{ matrix.trial }}-${{ matrix.plates }}
+          name: bench-windows-${{ matrix.job.trial }}-${{ matrix.job.plates }}
           path: work/fast.csv
 
   aggregate:
@@ -152,5 +177,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: all-slicers
+          name: speed-and-mem
           path: all-slicers.csv

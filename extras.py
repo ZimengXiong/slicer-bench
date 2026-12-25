@@ -4,6 +4,7 @@ import math
 import os
 import platform
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -13,12 +14,14 @@ from threading import Timer
 
 import slicers
 from ci_plate import hardware, ticks
+from gcode import digest
 from run import models, prepare
 
 MAC = platform.system() == 'Darwin'
-CAP = 90
+CAP = 300
 SLICERS = {
     'dev': ('PancakeSlicer', '0.6.1-dev', '3mf'),
+    'low': ('PancakeSlicer', '0.6.1-dev (low-mem)', '3mf'),
     'new': ('PancakeSlicer', '0.6.0', '3mf'),
     'old': ('PancakeSlicer', '0.5.15', '3mf'),
     'bambu': ('Bambu Studio', '02.09.02.65', '3mf'),
@@ -39,7 +42,7 @@ PLATE = {'orca', 'bambu', 'qidi', 'creality', 'elegoo'}
 MACHINE = ['os', 'arch', 'cpu', 'cores', 'ram_gib']
 RESULT = ['wall_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'exit', 'layers', 'extrusion_z_count',
           'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves', 'parts', 'expected_parts',
-          'outside', 'half_turn', 'valid', 'status']
+          'outside', 'half_turn', 'valid', 'status', 'gcode_sha']
 
 
 def sysctl(key):
@@ -65,8 +68,8 @@ def app(name):
 
 
 def command(name, model, output, env):
-    if name in ('dev', 'new', 'old'):
-        engine = next(p for p in Path(name).rglob('nonplanar_slice_tool') if p.is_file()).parent
+    if name in ('dev', 'low', 'new', 'old'):
+        engine = next(p for p in Path('dev' if name == 'low' else name).rglob('nonplanar_slice_tool') if p.is_file()).parent
         args = [engine / 'nonplanar_slice_tool', '--center', '175,175',
                 '--profiles', engine / 'resources/profiles',
                 '--printer', 'Voron 2.4 350 0.4 nozzle', '--process', '0.20mm Standard',
@@ -74,6 +77,8 @@ def command(name, model, output, env):
         for key, value in json.loads(Path('../process.json').read_text()).items():
             if key not in {'type', 'name', 'compatible_printers', 'from', 'instantiation'}:
                 args.extend(['--set', f'{key}={value}'])
+        if name == 'low':
+            args.append('--low-memory')
         return [*args, '-o', output, model]
     if name == 'macslice':
         args = ['macslice-built/macslice', 'slice', model, '-o', output,
@@ -116,6 +121,10 @@ def command(name, model, output, env):
     return [*app(name), *args[1:]] if MAC else args
 
 
+def rss(usage):
+    return usage.ru_maxrss // (1024 if MAC else 1)
+
+
 def invoke(name, model, directory):
     directory.mkdir(parents=True, exist_ok=True)
     output = directory / ('plate_1.gcode' if name in PLATE else 'p.gcode')
@@ -140,7 +149,7 @@ def invoke(name, model, directory):
         timer.cancel()
         proc.returncode = os.waitstatus_to_exitcode(status)
     row = dict(wall_s=round(wall, 6), cpu_s=round(usage.ru_utime + usage.ru_stime, 6),
-               peak_rss_kib=usage.ru_maxrss // (1024 if MAC else 1), exit=proc.returncode, valid=False)
+               peak_rss_kib=rss(usage), exit=proc.returncode, valid=False)
     if not MAC:
         after, end = ticks()
         row['steal_pct'] = round(100 * (after - steal) / max(1, end - total), 3)
@@ -200,6 +209,10 @@ subprocess.run(['c++', '-O3', '-std=c++17', '../plate_check.cpp', '-o', 'check-p
 info = machine()
 print(info, flush=True)
 ready = [name for name in names if Path(f'{name}.ready').exists()]
+proc = subprocess.Popen([sys.executable, '-c', "b = bytearray(b'x') * (300 << 20)"])
+_, status, usage = os.wait4(proc.pid, 0)
+print('300 MiB test process reads', rss(usage) / 1024, 'MiB', flush=True)
+assert status == 0 and 300 <= rss(usage) / 1024 < 330
 small = models()[0]
 for name in ready:
     try:
@@ -209,7 +222,9 @@ for name in ready:
             show(output, row)
     except Exception as error:
         print('warmup', name, repr(error), flush=True)
-anchor = True
+failed = False
+keep = Path('keep')
+keep.mkdir(exist_ok=True)
 with open('extras.csv', 'w', newline='') as f:
     writer = csv.DictWriter(f, fieldnames=[*MACHINE, 'plate', 'slicer', 'version', 'format', 'trial', 'position', *RESULT],
                             lineterminator='\n')
@@ -232,6 +247,10 @@ with open('extras.csv', 'w', newline='') as f:
                             result = validate(output, name, turned(folder))
                             if result['valid']:
                                 row.update(result, half_turn=True)
+                    if name in ('dev', 'low', 'new', 'old', 'orca') and output.exists():
+                        row['gcode_sha'] = digest(output)
+                        if os.environ.get('KEEP'):
+                            shutil.copy(output, keep / f'{plate}-{name}.gcode')
                     if not row['valid']:
                         show(output, row)
                     output.unlink(missing_ok=True)
@@ -242,6 +261,5 @@ with open('extras.csv', 'w', newline='') as f:
             print(plate, trial, title, version, row.get('wall_s'), row.get('cpu_s'), row['status'], flush=True)
             writer.writerow(row)
             f.flush()
-            if name == 'dev' and not row['valid']:
-                anchor = False
-sys.exit(not anchor)
+            failed = failed or not row['valid']
+sys.exit(failed)

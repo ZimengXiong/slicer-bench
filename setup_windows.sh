@@ -11,15 +11,14 @@ download() (
     mkdir -p "$name"
     cd "$name"
     curl -fsSL --retry 3 "$url" -o package
+    [[ $name != dev ]] || sha256sum package | cut -d ' ' -f 1 | grep -qf - ../../dev.sha256
     echo "$name downloaded $SECONDS"
     7z x -y package "$@" >/dev/null
     rm package
     echo "$name extracted $SECONDS"
 )
 
-mkdir -p gladius
-curl -fsSL --retry 3 https://github.com/GladiusSlicer/GladiusSlicer/releases/download/v0.3.0a/gladius_slicer.exe -o gladius/gladius_slicer.exe &
-pids=($!)
+pids=()
 start() {
     download "$@" &
     pids+=($!)

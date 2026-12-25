@@ -8,6 +8,10 @@ github=https://github.com
 
 fetch() {
     curl -fsSL --retry 5 --retry-all-errors "$github/$1" -o package
+    if [[ $1 == *0.6.1-dev* ]]; then
+        grep -q "$(shasum -a 256 package | cut -d ' ' -f 1)" "$root/dev.sha256"
+        echo "$1 matches 4f39374fe release"
+    fi
     case "$1" in
         *.AppImage)
             chmod +x package
@@ -111,6 +115,7 @@ fi
 
 pids=()
 for name in "$@"; do
+    [[ $name != low ]] || continue
     (
         if bash "$root/setup_extras.sh" --one "$name" >"work/logs/$name" 2>&1; then
             touch "work/$name.ready"
@@ -123,3 +128,4 @@ for name in "$@"; do
     pids+=($!)
 done
 wait "${pids[@]}"
+[[ ! -e work/dev.ready ]] || touch work/low.ready
