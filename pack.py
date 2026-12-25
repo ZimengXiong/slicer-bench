@@ -98,6 +98,6 @@ for path, low, (w, d, h), count in sorted(parts, key=lambda p: -p[2][1]):
     row = max(row, d)
     x += w + 4.01
 export(layout, 1200, Path('.'))
-machine = json.loads(Path('../machine.json').read_text())
+machine = json.loads(Path('../configs/machine.json').read_text())
 machine['printable_area'] = ['0x0','1200x0','1200x1200','0x1200']
 Path('large.json').write_text(json.dumps(machine))

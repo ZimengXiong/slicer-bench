@@ -1,5 +1,4 @@
 import csv
-import json
 import math
 import os
 import platform
@@ -69,33 +68,6 @@ def app(name):
 
 
 def command(name, model, output, env):
-    if name in ('dev', 'low', 'new', 'old'):
-        engine = next(p for p in Path('dev' if name == 'low' else name).rglob('nonplanar_slice_tool') if p.is_file()).parent
-        args = [engine / 'nonplanar_slice_tool', '--center', '175,175',
-                '--profiles', engine / 'resources/profiles',
-                '--printer', 'Voron 2.4 350 0.4 nozzle', '--process', '0.20mm Standard',
-                '--filament', 'Generic PLA', '--force-planar']
-        for key, value in json.loads(Path('../process.json').read_text()).items():
-            if key not in {'type', 'name', 'compatible_printers', 'from', 'instantiation'}:
-                args.extend(['--set', f'{key}={value}'])
-        if name == 'low':
-            args.append('--low-memory')
-        return [*args, '-o', output, model]
-    if name == 'macslice':
-        args = ['macslice-built/macslice', 'slice', model, '-o', output,
-                '--printer', 'voron-24-350', '--filament', 'pla', '--process', 'std-020']
-        for setting in ['layerHeight=0.2', 'firstLayerHeight=0.2', 'wallCount=4', 'topLayers=4',
-                        'bottomLayers=4', 'infillDensity=40', 'infillPattern=gyroid',
-                        'supportEnabled=false', 'skirtLoops=0', 'brimWidth=0']:
-            args.extend(['--set', f'process.{setting}'])
-        return args
-    if name == 'mica':
-        args = ['mica-built/mica', 'slice', model, '-o', output]
-        for setting in ['bed_shape=0x0,350x0,350x350,0x350', 'layer_height=0.2', 'first_layer_height=0.2',
-                        'perimeters=4', 'fill_density=40%', 'fill_pattern=gyroid', 'support_material=0',
-                        'skirts=0', 'top_solid_layers=4', 'bottom_solid_layers=4']:
-            args.extend(['--set', setting])
-        return args
     if name == 'three':
         return ['node', '../three.mjs', model, output]
     if name == 'goslice':
@@ -103,23 +75,19 @@ def command(name, model, output, env):
                 '--layer-thickness', '200', '--initial-layer-thickness', '200', '--inset-count', '4',
                 '--infill-percent', '40', '--number-top-layers', '4', '--number-bottom-layers', '4',
                 '--skirt-count', '0']
+    args = slicers.command(name, model, output, env)
+    if name == 'creality':
+        at = args.index('--orient')
+        args = [args[0], '--cli', '--need-gcode-file', *args[1:at], *args[at + 4:]]
+    if not MAC or name in ('dev', 'low', 'new', 'old', 'mica', 'macslice'):
+        return args
     if name == 'cura':
-        args = slicers.cura(model, output, env)
-        if not MAC:
-            return args
         env.pop('LD_LIBRARY_PATH', None)
         definitions = next(Path(name).rglob('fdmprinter.def.json'))
         env['CURA_ENGINE_SEARCH_PATH'] = str(definitions.parent.resolve())
         engine = next(Path(name).glob('*.app/Contents/Frameworks/CuraEngine'))
         return ['arch', '-arm64', engine, 'slice', '-j', definitions, *args[5:]]
-    if name in PLATE:
-        extra = ['--cli', '--need-gcode-file'] if name == 'creality' else ['--orient', '0', '--arrange', '0']
-        return [*app(name), *extra, '--load-settings', '../machine.json;../process.json', '--slice', '0',
-                '--outputdir', output.parent.resolve(), model]
-    args = slicers.command(name, model, output, env)
-    if name == 'super':
-        args.append('--dont-arrange')
-    return [*app(name), *args[1:]] if MAC else args
+    return [*app(name), *args[1:]]
 
 
 def rss(usage):
@@ -250,8 +218,8 @@ with open('extras.csv', 'w', newline='') as f:
                                 row.update(result, half_turn=True)
                     if name in ('dev', 'low', 'new', 'old', 'orca') and output.exists():
                         row['gcode_sha'] = digest(output)
-                        if os.environ.get('KEEP'):
-                            shutil.copy(output, keep / f'{plate}-{name}.gcode')
+                    if os.environ.get('KEEP') and output.exists():
+                        shutil.copy(output, keep / f'{plate}-{name}.gcode')
                     if not row['valid']:
                         show(output, row)
                     output.unlink(missing_ok=True)

@@ -1,0 +1,86 @@
+{
+  "layer_height": 0.2,
+  "layer_width": 0.45,
+  "nozzle_diameter": 0.4,
+  "number_of_perimeters": 4,
+  "top_layers": 4,
+  "bottom_layers": 4,
+  "infill_percentage": 0.4,
+  "partial_infill_type": "Rectilinear",
+  "infill_perimeter_overlap_percentage": 0.25,
+  "inner_perimeters_first": true,
+  "print_x": 350,
+  "print_y": 350,
+  "print_z": 350,
+  "retract_length": 0.8,
+  "retract_lift_z": 0,
+  "retract_speed": 30,
+  "minimum_retract_distance": 1,
+  "filament": {
+    "diameter": 1.75,
+    "density": 1.24,
+    "cost": 25,
+    "extruder_temp": 220,
+    "bed_temp": 60
+  },
+  "fan": {
+    "fan_speed": 100,
+    "disable_fan_for_layers": 1,
+    "slow_down_threshold": 0,
+    "min_print_speed": 10
+  },
+  "speed": {
+    "outer_perimeter": 120,
+    "inner_perimeter": 200,
+    "infill": 200,
+    "solid_infill": 200,
+    "solid_top_infill": 100,
+    "travel": 350,
+    "bridge": 50,
+    "support": 200
+  },
+  "acceleration": {
+    "outer_perimeter": 3000,
+    "inner_perimeter": 5000,
+    "infill": 5000,
+    "solid_infill": 5000,
+    "solid_top_infill": 5000,
+    "travel": 7000,
+    "bridge": 5000,
+    "support": 5000
+  },
+  "starting_instructions": "G90\nM83\n",
+  "ending_instructions": "",
+  "layer_settings": [
+    [
+      {
+        "LayerCountRange": {
+          "start": 0,
+          "end": 0
+        }
+      },
+      {
+        "speed": {
+          "outer_perimeter": 50,
+          "inner_perimeter": 50,
+          "infill": 50,
+          "solid_infill": 50,
+          "solid_top_infill": 50,
+          "travel": 350,
+          "bridge": 50,
+          "support": 50
+        },
+        "acceleration": {
+          "outer_perimeter": 500,
+          "inner_perimeter": 500,
+          "infill": 500,
+          "solid_infill": 500,
+          "solid_top_infill": 500,
+          "travel": 7000,
+          "bridge": 500,
+          "support": 500
+        }
+      }
+    ]
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "type": "machine",
+  "name": "Voron 2.4 350 0.4 nozzle",
+  "printer_settings_id": "Voron 2.4 350 0.4 nozzle",
+  "from": "system",
+  "instantiation": "true",
+  "printable_area": [
+    "0x0",
+    "350x0",
+    "350x350",
+    "0x350"
+  ],
+  "printable_height": "350",
+  "nozzle_diameter": [
+    "0.4"
+  ],
+  "gcode_flavor": "klipper",
+  "use_relative_e_distances": "1",
+  "machine_start_gcode": "G28",
+  "machine_end_gcode": "M84",
+  "layer_change_gcode": "G92 E0",
+  "before_layer_change_gcode": "",
+  "retraction_length": [
+    "0.8"
+  ],
+  "retraction_speed": [
+    "30"
+  ],
+  "deretraction_speed": [
+    "30"
+  ],
+  "retraction_minimum_travel": [
+    "1"
+  ],
+  "retract_when_changing_layer": [
+    "1"
+  ],
+  "retract_before_wipe": [
+    "0%"
+  ],
+  "wipe": [
+    "0"
+  ],
+  "z_hop": [
+    "0"
+  ],
+  "machine_max_acceleration_extruding": [
+    "20000",
+    "20000"
+  ],
+  "machine_max_acceleration_travel": [
+    "20000",
+    "20000"
+  ],
+  "machine_max_acceleration_retracting": [
+    "5000",
+    "5000"
+  ],
+  "machine_max_acceleration_e": [
+    "5000",
+    "5000"
+  ],
+  "machine_max_acceleration_x": [
+    "20000",
+    "20000"
+  ],
+  "machine_max_acceleration_y": [
+    "20000",
+    "20000"
+  ],
+  "machine_max_acceleration_z": [
+    "500",
+    "500"
+  ],
+  "machine_max_speed_x": [
+    "500",
+    "500"
+  ],
+  "machine_max_speed_y": [
+    "500",
+    "500"
+  ],
+  "machine_max_speed_z": [
+    "12",
+    "12"
+  ],
+  "machine_max_speed_e": [
+    "60",
+    "60"
+  ],
+  "machine_max_jerk_x": [
+    "9",
+    "9"
+  ],
+  "machine_max_jerk_y": [
+    "9",
+    "9"
+  ],
+  "machine_max_jerk_z": [
+    "0.4",
+    "0.4"
+  ],
+  "machine_max_jerk_e": [
+    "2.5",
+    "2.5"
+  ]
+}

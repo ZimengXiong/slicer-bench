@@ -23,24 +23,40 @@ EXTRA = {
 }
 CI = {"gladius": "0.3.0a", "dev": "0.6.1-dev"}
 VERSIONS = ORIGINAL | EXTRA
-PLATE = {"orca", "bambu", "qidi", "elegoo", "snap", "flash", "any"}
+PLATE = {"orca", "bambu", "qidi", "elegoo", "snap", "flash", "any", "creality"}
 
 
-def pancake(name, model, output):
-    engine = next(Path(name).glob("*/resources/engine"))
+CONFIGS = Path(__file__).resolve().parent / "configs"
+META = {"type", "name", "from", "instantiation", "compatible_printers", "printer_settings_id",
+        "print_settings_id", "filament_settings_id"}
+SHARED = [CONFIGS / f"{name}.json" for name in ("machine", "process", "filament")]
+
+
+def text(value):
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
+def options(path, flag):
+    if path.suffix == ".json":
+        pairs = json.loads(path.read_text()).items()
+    else:
+        pairs = ([part.strip() for part in line.split("=", 1)] for line in path.read_text().splitlines())
+    return [word for key, value in pairs for word in (flag, f"{key}={text(value)}")]
+
+
+def pancake(engine, model, output):
+    program = next(p for p in Path(engine).rglob("nonplanar_slice_tool*")
+                   if p.is_file() and p.suffix in ("", ".exe"))
     args = [
-        engine / "nonplanar_slice_tool",
-        "--profiles", engine / "resources/profiles",
-        "--printer", "Voron 2.4 350 0.4 nozzle",
-        "--process", "0.20mm Standard",
-        "--filament", "Generic PLA",
-        "--force-planar",
+        program, "--center", "175,175", "--profiles", program.parent / "resources/profiles",
+        "--printer", "Voron 2.4 350 0.4 nozzle", "--process", "0.20mm Standard",
+        "--filament", "Generic PLA", "--force-planar",
     ]
-    process = json.loads(Path("../process.json").read_text())
-    for key, value in process.items():
-        if key not in {"type", "name", "compatible_printers", "from", "instantiation"}:
-            args.extend(["--set", f"{key}={value}"])
-    return args + ["-o", output, model]
+    for path in SHARED:
+        for key, value in json.loads(path.read_text()).items():
+            if key not in META:
+                args.extend(["--set", f"{key}={','.join(value) if isinstance(value, list) else value}"])
+    return [*args, "-o", output, model]
 
 
 def cura(model, output, env):
@@ -48,71 +64,50 @@ def cura(model, output, env):
     definitions = root / "share/cura/resources/definitions"
     env["LD_LIBRARY_PATH"] = str(root)
     env["CURA_ENGINE_SEARCH_PATH"] = str(definitions)
-    args = [
-        "/lib64/ld-linux-x86-64.so.2", root / "CuraEngine", "slice",
-        "-j", definitions / "fdmprinter.def.json",
-    ]
-    for setting in [
-        "machine_width=350", "machine_depth=350", "machine_height=350",
-        "machine_center_is_zero=false", "center_object=true",
-        "machine_nozzle_size=0.4", "material_diameter=1.75",
-        "layer_height=0.2", "layer_height_0=0.2", "wall_line_count=4",
-        "top_layers=4", "bottom_layers=4", "infill_sparse_density=40",
-        "infill_pattern=gyroid", "infill_line_distance=1.0", "infill_line_width=0.4",
-        "support_enable=false", "roofing_layer_count=0", "flooring_layer_count=0",
-        "adhesion_type=none",
-    ]:
-        args.extend(["-s", setting])
-    return args + [
-        "-e0", "-s", "material_diameter=1.75", "-s", "machine_nozzle_size=0.4",
-        "-o", output, "-l", model,
+    settings = options(CONFIGS / "cura.json", "-s")
+    return [
+        "/lib64/ld-linux-x86-64.so.2", root / "CuraEngine", "slice", "-j", definitions / "fdmprinter.def.json",
+        *settings, "-e0", *settings, "-o", output, "-l", model,
     ]
 
 
 def command(name, model, output, env):
-    if name in ("dev", "new", "old"):
-        return pancake(name, model, output)
+    if name in ("dev", "low", "new", "old"):
+        args = pancake("dev" if name == "low" else name, model, output)
+        return [args[0], "--low-memory", *args[1:]] if name == "low" else args
     if name == "cura":
         return cura(model, output, env)
     if name == "gladius":
         identity = [[float(i == j) for j in range(4)] for i in range(4)]
         return [
             "gladius/target/x86_64-unknown-linux-gnu/release/gladius_slicer",
-            "-s", Path("../gladius.json").resolve(), "-o", output,
+            "-s", CONFIGS / "gladius.json", "-o", output,
             json.dumps({"Raw": [str(model), identity]}),
         ]
+    if name == "macslice":
+        return ["macslice-built/macslice", "slice", model, "-o", output, "--printer", "voron-24-350",
+                "--filament", "pla", "--process", "std-020", *options(CONFIGS / "macslice.json", "--set")]
+    if name == "mica":
+        return ["mica-built/mica", "slice", model, "-o", output,
+                *options(CONFIGS / "prusa.ini", "--set"), *options(CONFIGS / "mica.ini", "--set")]
     if name in PLATE:
         app = f"{name}/squashfs-root/AppRun"
         if name == "any":
             env["LD_LIBRARY_PATH"] = str(Path("any/usr/lib").resolve())
             app = "any/usr/bin/AnycubicSlicerNext"
+        process = CONFIGS / "process-bambu.json" if name == "bambu" else SHARED[1]
         return [
-            app,
-            "--load-settings", "../machine.json;../process.json",
-            "--slice", "0", "--orient", "0", "--arrange", "1",
-            "--outputdir", output.parent, model,
-        ]
-    settings = [
-        "--nozzle-diameter", "0.4",
-        "--filament-diameter", "1.75", "--layer-height", "0.2",
-        "--first-layer-height", "0.2", "--perimeters", "4",
-        "--fill-density", "40%", "--fill-pattern", "grid" if name == "classic" else "gyroid",
-        "--top-solid-layers", "4", "--bottom-solid-layers", "4",
-        "--skirts", "0", "--bed-shape", "0x0,350x0,350x350,0x350",
-    ]
-    if name == "classic":
-        env["LD_LIBRARY_PATH"] = str(Path("classic/Slic3r/bin").resolve())
-        return [
-            "classic/Slic3r/perl-local", "-Iclassic/Slic3r/local-lib/lib/perl5",
-            "classic/Slic3r/slic3r.pl", *settings, "--print-center", "175,175",
-            "--layer-gcode", "layer.txt", "--output", output, model,
+            app, "--load-settings", f"{SHARED[0]};{process}", "--load-filaments", SHARED[2],
+            "--slice", "0", "--orient", "0", "--arrange", "0", "--outputdir", output.parent.resolve(), model,
         ]
     if name == "prusa_flatpak":
         env["FLATPAK_USER_DIR"] = str(Path("flat").resolve())
         program = [
-            "flatpak", "run", "--command=prusa-slicer", f"--filesystem={Path.cwd()}",
+            "flatpak", "run", "--command=prusa-slicer", f"--filesystem={CONFIGS.parent}",
             "com.prusa3d.PrusaSlicer",
         ]
     else:
         program = ["super/superslicer" if name == "super" else "prusa/squashfs-root/AppRun"]
-    return [*program, "--export-gcode", *settings, "--center", "175,175", "--output", output, model]
+    config = CONFIGS / ("super.ini" if name == "super" else "prusa.ini")
+    return [*program, "--export-gcode", "--load", config, "--center", "175,175", "--dont-arrange",
+            "--output", output, model]

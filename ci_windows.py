@@ -45,31 +45,12 @@ def hardware():
 
 def command(name, model, output, env):
     program = next(Path().glob(PROGRAMS[name])).resolve()
+    args = slicers.command(name, model, output, env)
     if name == 'cura':
-        args = slicers.cura(model, output, env)
         definitions = program.parent / 'share/cura/resources/definitions'
         env['CURA_ENGINE_SEARCH_PATH'] = str(definitions)
         return [program, 'slice', '-j', definitions / 'fdmprinter.def.json', *args[5:]]
-    if name in ('dev', 'low', 'new', 'old'):
-        args = pancake(program.parent, model, output)
-        if name == 'low':
-            args.append('--low-memory')
-        return [program, '--center', '175,175', *args]
-    args = slicers.command(name, model, output, env)[1:]
-    if name in PLATE:
-        args[args.index('--arrange') + 1] = '0'
-    if name == 'super':
-        args.append('--dont-arrange')
-    return [program, *args]
-
-
-def pancake(engine, model, output):
-    args = ['--profiles', engine / 'resources/profiles', '--printer', 'Voron 2.4 350 0.4 nozzle',
-            '--process', '0.20mm Standard', '--filament', 'Generic PLA', '--force-planar']
-    for key, value in json.loads(Path('../process.json').read_text()).items():
-        if key not in {'type', 'name', 'compatible_printers', 'from', 'instantiation'}:
-            args.extend(['--set', f'{key}={value}'])
-    return [*args, '-o', output, model]
+    return [program, *args[1:]]
 
 
 def invoke(name, model, directory):
@@ -115,6 +96,9 @@ def measure(plate, name, trial, position, machine):
         show(output)
     if name in ('dev', 'low', 'new', 'old', 'orca') and output.exists():
         row['gcode_sha'] = digest(output)
+    if os.environ.get('KEEP') and output.exists():
+        Path('keep').mkdir(exist_ok=True)
+        os.replace(output, f'keep/{plate}-{name}.gcode')
     output.unlink(missing_ok=True)
     print(plate, trial, name, row.get('wall_s'), row.get('cpu_s'), row.get('peak_rss_kib'), row['status'], flush=True)
     return row

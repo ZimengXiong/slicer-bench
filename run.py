@@ -24,6 +24,8 @@ def slice_one(name, model, directory):
     output.unlink(missing_ok=True)
     env = os.environ.copy()
     args = command(name, model, output, env)
+    if name in PLATE:
+        args[args.index("--arrange") + 1] = "1"
     with (directory / "log").open("wb") as log:
         cpu = cpu_seconds()
         start = time.perf_counter_ns()

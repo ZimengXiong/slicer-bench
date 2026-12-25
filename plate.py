@@ -16,16 +16,16 @@ from validate import reported_volume
 def arguments(name, fmt, output, env):
     args = command(name, Path('plate.' + fmt), output, env)
     if name in ('new', 'old'):
-        args[1:1] = ['--set', 'printable_area=0x0,1200x0,1200x1200,0x1200', '--center', '600,600']
-    elif name in PLATE:
-        args[args.index('--load-settings')+1] = 'large.json;../process.json'
-        args[args.index('--arrange')+1] = '0'
-    elif name == 'cura':
-        for axis in ('width', 'depth'):
-            args[args.index(f'machine_{axis}=350')] = f'machine_{axis}=1200'
-    else:
-        args[args.index('--bed-shape')+1] = '0x0,1200x0,1200x1200,0x1200'
+        args[-3:-3] = ['--set', 'printable_area=0x0,1200x0,1200x1200,0x1200']
         args[args.index('--center')+1] = '600,600'
+    elif name in PLATE:
+        at = args.index('--load-settings')+1
+        args[at] = 'large.json;' + args[at].split(';')[1]
+    elif name == 'cura':
+        args = [f'machine_{a[8:13]}=1200' if a in ('machine_width=350', 'machine_depth=350') else a for a in args]
+    else:
+        args[args.index('--center')+1] = '600,600'
+        args[-3:-3] = ['--bed-shape', '0x0,1200x0,1200x1200,0x1200']
         if name == 'prusa_flatpak':
             args[2] = '--command=python3'
             args[5:5] = ['-c', 'import subprocess,resource,sys; subprocess.run(["prusa-slicer",*sys.argv[1:]],check=True); u=resource.getrusage(resource.RUSAGE_CHILDREN); print("usage",u.ru_utime+u.ru_stime,u.ru_maxrss)']
@@ -41,12 +41,6 @@ def invoke(name, fmt, trial, folder=None):
     model = (folder or Path(".")) / ("plate." + fmt)
     if folder:
         args = command(name, model, output, env)
-        if name == "super":
-            args.append("--dont-arrange")
-        if name in PLATE:
-            args[args.index("--arrange")+1] = "0"
-        elif name in ("new", "old"):
-            args[1:1] = ["--center", "175,175"]
     else:
         args = arguments(name, fmt, output, env)
     log = directory / 'log'
