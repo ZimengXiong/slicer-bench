@@ -1,5 +1,8 @@
 import hashlib
 import re
+import subprocess
+import sys
+from pathlib import Path
 
 
 def body(path):
@@ -8,4 +11,8 @@ def body(path):
 
 
 def digest(path):
-    return hashlib.sha256(body(path)).hexdigest()[:16]
+    return subprocess.check_output([sys.executable, __file__, path], text=True).strip()
+
+
+if __name__ == '__main__':
+    print(hashlib.sha256(body(Path(sys.argv[1]))).hexdigest()[:16])

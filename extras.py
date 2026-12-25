@@ -4,6 +4,7 @@ import math
 import os
 import platform
 import re
+import resource
 import shutil
 import signal
 import subprocess
@@ -262,4 +263,7 @@ with open('extras.csv', 'w', newline='') as f:
             writer.writerow(row)
             f.flush()
             failed = failed or not row['valid']
+own = rss(resource.getrusage(resource.RUSAGE_SELF)) / 1024
+print('runner itself peaked at', own, 'MiB', flush=True)
+assert own < 64
 sys.exit(failed)

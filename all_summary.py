@@ -69,8 +69,9 @@ for system, trials in TRIALS.items():
         for p in MEMORY_PLATES:
             values = [int(r['peak_rss_kib']) for r in rows if r['os'] == system and label(r) == name
                       and int(r['plate']) == p and int(r['trial']) < 20 and r['valid'] == 'True']
-            peaks.append(round(median(values) / 1024) if values else 'missing')
-        if 'missing' in peaks or min(peaks) <= 0:
+            ran = any(r['os'] == system and label(r) == name and int(r['plate']) == p for r in rows)
+            peaks.append(round(median(values) / 1024) if values else 'missing' if ran else 'not run')
+        if 'missing' in peaks or 0 in peaks:
             dropped.append(f'{name}: peak memory {peaks}')
             continue
         ranked.append((geometric_mean(median(v) for v in ratios.values()), [
