@@ -42,6 +42,7 @@ install() {
     case "$1-$os" in
         dev-Darwin) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.1-dev/PancakeSlicer-0.6.1-dev-mac-arm64.zip ;;
         dev-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.1-dev/PancakeSlicer-0.6.1-dev-linux-x64.tar.gz ;;
+        old-Darwin) fetch ZimengXiong/PancakeSlicer/releases/download/v0.5.15/PancakeSlicer-0.5.15-mac-arm64.zip ;;
         old-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.5.15/PancakeSlicer-0.5.15-linux-x64.tar.gz ;;
         new-Darwin) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.0/PancakeSlicer-0.6.0-mac-arm64.zip ;;
         new-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.0/PancakeSlicer-0.6.0-linux-x64.tar.gz ;;
