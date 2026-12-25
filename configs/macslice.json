@@ -33,7 +33,7 @@
   "process.outerWallAcceleration": 3000,
   "process.firstLayerAcceleration": 500,
   "process.travelAcceleration": 7000,
-  "process.seamPosition": "aligned",
+  "process.seamPosition": "rear",
   "process.retractOnlyWhenCrossingWalls": false,
   "process.elephantFootCompensation": 0,
   "process.arcFitting": false,
