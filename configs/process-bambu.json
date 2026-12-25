@@ -69,7 +69,7 @@
   "travel_acceleration": "7000",
   "accel_to_decel_enable": "0",
   "default_jerk": "0",
-  "seam_position": "back",
+  "seam_position": "aligned",
   "seam_gap": "15%",
   "seam_slope_type": "none",
   "elefant_foot_compensation": "0",
