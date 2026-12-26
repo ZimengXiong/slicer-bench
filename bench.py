@@ -1,4 +1,6 @@
 import argparse
+import os
+import subprocess
 from pathlib import Path
 
 import corpus
@@ -8,6 +10,11 @@ import slicers
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["fetch", "run", "verify", "report", "chart"])
+    parser.add_argument(
+        "--install",
+        action="store_true",
+        help="also download the nine slicer modes during fetch (requires bash, curl, archive tools, and Flatpak on Linux)",
+    )
     parser.add_argument("--out", type=Path, default=Path("results"))
     parser.add_argument(
         "--cases", nargs="+", choices=corpus.CASES, default=list(corpus.CASES)
@@ -20,6 +27,9 @@ def main():
     out = args.out.resolve()
     if args.action == "fetch":
         corpus.fetch(args.cases)
+        if args.install:
+            script = "windows.sh" if os.name == "nt" else "setup.sh"
+            subprocess.run(["bash", script], cwd=corpus.ROOT, check=True)
     elif args.action == "run":
         import measure
 
