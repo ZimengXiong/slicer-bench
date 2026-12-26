@@ -58,10 +58,8 @@ def draw(out):
         values = [float(r[key]) if r[key] else 0 for r in group]
         bars = ax.barh(range(len(values)), values, color=colors, height=0.68)
         ax.set_yticks(range(len(values)), labels)
-        ax.invert_yaxis()
+        ax.yaxis.set_inverted(True)
         ax.set_xlim(0, max(values + [1]) * 1.33)
-        if key == "speed":
-            ax.axvline(1, color="0.25", lw=0.9, ls="--")
         ax.bar_label(
             bars,
             labels=[
@@ -90,8 +88,10 @@ def draw(out):
         layout="constrained",
         squeeze=False,
     )
+    xmax = 1.25 * max([float(r["speed"]) for r in rows if r["speed"]] + [1])
     for ax, cat in zip(axes.flat, cats):
         bars(ax, [r for r in rows if r["category"] == cat], "speed")
+        ax.set_xlim(0, xmax)
         ax.set_title(cat)
     for ax in list(axes.flat)[len(cats) :]:
         ax.remove()

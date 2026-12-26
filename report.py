@@ -276,7 +276,7 @@ def generate(out):
             "",
             "Speed is OrcaSlicer wall time divided by candidate wall time, paired within the same run, case and trial. Above 1 is faster. RAM is peak MiB, lower is better. Cases use medians, categories use geometric means, and overall gives each represented category equal weight. Wins and losses use the sign of each median paired ratio, with no significance claim. Missing or invalid pairs never count as wins.",
             "",
-            "All valid pairs include unequal work. Matched pairs require both sides to pass every measured trial. Compare coverage before interpreting it. No startup or warmup is scored.",
+            "The all-valid comparison includes pairs with unequal work. Matched pairs require both sides to pass every measured trial. Compare coverage before interpreting it. No startup or warmup is scored. With only three measured trials, quartiles and p90 are interpolated descriptions of those trials.",
             "",
             "## Startup and export",
             "",
@@ -317,7 +317,7 @@ def generate(out):
             "",
             "Each cell gives speed ×, peak MiB and wins/losses versus OrcaSlicer for all valid pairs.",
             "",
-            "| Category | " + " | ".join(names) + " |",
+            "| Category | " + " | ".join(v["version"] for v in names.values()) + " |",
             "|---|" + "---:|" * len(names),
         ]
     )
@@ -342,7 +342,7 @@ def generate(out):
             "",
             "Validity requires intact text output, positive extrusion, agreement with reported filament to 1% or 0.2 mm³, part coverage and height within 1.1 layers of the mesh. Matched pairs require identical layer count and top Z, model and total extrusion volume within 5%, extrusion moves within 25%, and at least 0.95 IoU. IoU pools the intersection and union of outer-wall strokes on each layer, using a 0.42 mm stroke and 0.1 mm pixels. Width comes from flow and path length. Distance-weighted median widths must be within 5%, speeds and accelerations within 3%, with at least 95% of the measured length at target speed after layer one. Arcs and important setting overrides are flagged.",
             "",
-            "Cura uses equivalent rectangular bead areas and adjusted gyroid spacing. It emits no full profile and uses Arachne for Classic. SuperSlicer uses grid for tree. Prusa sets small_perimeter_speed to 120 mm/s, which can slow inner walls. Support algorithms produce different quantities of material. Gladius is outside this nine-mode run and has no score.",
+            "Cura uses equivalent rectangular bead areas and adjusted gyroid spacing. It emits no full profile and uses Arachne for Classic. SuperSlicer uses grid for tree. Arachne may vary inner widths enough to flag even the reference. Prusa sets small_perimeter_speed to 120 mm/s, which can slow inner walls. Support algorithms produce different quantities of material. Gladius is outside this nine-mode run and has no score.",
             "",
             "The profiles, OS launch adapters and Windows accounting draw on ZimengXiong/slicer-bench at 5841b9d639ddc24a37dd7f065fb7d5b2fa1e9a21. This suite measures end-to-end CLI performance, including desktop initialization, mesh loading and text export. Model sources and transforms are in corpus/manifest.json. The NASA terrain tile and asteroid are scaled to 50% and 20%. Production plates are single meshes with separate shells.",
             "",
