@@ -1,12 +1,15 @@
 import json
+import platform
 from pathlib import Path
+
+import profiles
 
 ORIGINAL = {
     "new": "0.6.0",
     "old": "0.5.15",
     "orca": "2.5.4",
     "bambu": "02.09.02.65",
-    "prusa": "2.8.1",
+    "prusa": "2.9.8",
     "super": "2.5.59.13",
     "cura": "5.14.1",
 }
@@ -18,10 +21,9 @@ EXTRA = {
     "snap": "2.4.3",
     "flash": "1.7.8",
     "any": "2.0.0.7",
-    "prusa_flatpak": "2.9.8",
     "classic": "1.3.0",
 }
-CI = {"gladius": "0.3.0a", "dev": "0.6.1-dev"}
+CI = {"gladius": "0.3.0a", "dev": "0.6.2-dev", "prev": "0.6.1-dev"}
 VERSIONS = ORIGINAL | EXTRA
 PLATE = {"orca", "bambu", "qidi", "elegoo", "snap", "flash", "any", "creality"}
 
@@ -29,7 +31,15 @@ PLATE = {"orca", "bambu", "qidi", "elegoo", "snap", "flash", "any", "creality"}
 CONFIGS = Path(__file__).resolve().parent / "configs"
 META = {"type", "name", "from", "instantiation", "compatible_printers", "printer_settings_id",
         "print_settings_id", "filament_settings_id"}
-SHARED = [CONFIGS / f"{name}.json" for name in ("machine", "process", "filament")]
+
+
+def use(profile):
+    global CONFIGS
+    CONFIGS = profiles.build(profile)
+
+
+def shared():
+    return [CONFIGS / f"{name}.json" for name in ("machine", "process", "filament")]
 
 
 def text(value):
@@ -52,7 +62,7 @@ def pancake(engine, model, output):
         "--printer", "Voron 2.4 350 0.4 nozzle", "--process", "0.20mm Standard",
         "--filament", "Generic PLA", "--force-planar",
     ]
-    for path in SHARED:
+    for path in shared():
         for key, value in json.loads(path.read_text()).items():
             if key not in META:
                 args.extend(["--set", f"{key}={','.join(value) if isinstance(value, list) else value}"])
@@ -72,7 +82,7 @@ def cura(model, output, env):
 
 
 def command(name, model, output, env):
-    if name in ("dev", "low", "new", "old"):
+    if name in ("dev", "low", "prev", "new", "old"):
         args = pancake("dev" if name == "low" else name, model, output)
         return [args[0], "--low-memory", *args[1:]] if name == "low" else args
     if name == "cura":
@@ -95,19 +105,15 @@ def command(name, model, output, env):
         if name == "any":
             env["LD_LIBRARY_PATH"] = str(Path("any/usr/lib").resolve())
             app = "any/usr/bin/AnycubicSlicerNext"
-        process = CONFIGS / "process-bambu.json" if name == "bambu" else SHARED[1]
+        process = CONFIGS / "process-bambu.json" if name == "bambu" else shared()[1]
         return [
-            app, "--load-settings", f"{SHARED[0]};{process}", "--load-filaments", SHARED[2],
+            app, "--load-settings", f"{shared()[0]};{process}", "--load-filaments", shared()[2],
             "--slice", "0", "--orient", "0", "--arrange", "0", "--outputdir", output.parent.resolve(), model,
         ]
-    if name == "prusa_flatpak":
-        env["FLATPAK_USER_DIR"] = str(Path("flat").resolve())
-        program = [
-            "flatpak", "run", "--command=prusa-slicer", f"--filesystem={CONFIGS.parent}",
-            "com.prusa3d.PrusaSlicer",
-        ]
+    if name == "super" or platform.system() != "Linux":
+        program = ["super/superslicer"]
     else:
-        program = ["super/superslicer" if name == "super" else "prusa/squashfs-root/AppRun"]
+        program = ["prusa-built/lib/ld-linux-x86-64.so.2", "--library-path", "prusa-built/lib", "prusa-built/prusa-slicer"]
     config = CONFIGS / ("super.ini" if name == "super" else "prusa.ini")
     return [*program, "--export-gcode", "--load", config, "--center", "175,175", "--dont-arrange",
             "--output", output, model]

@@ -6,30 +6,30 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from run import models, prepare
 
-prepare()
-parts = []
-for path in sorted(models(), key=lambda p: p.parts):
+
+
+def measured(path):
     data = path.read_bytes()
     count = struct.unpack_from("<I", data, 80)[0]
     assert len(data) == 84 + count * 50
     coords = [v for face in struct.iter_unpack("<12x9f2x", data[84:]) for v in zip(*[iter(face)] * 3)]
     low = tuple(map(min, zip(*coords)))
     dims = [max(axis) - a for axis, a in zip(zip(*coords), low)]
-    parts.append((path, low, dims, count))
-assert len(parts) == 155
-if '--sample' in sys.argv:
-    ordered = sorted(parts, key=lambda p: p[2][2])
-    parts = []
-    for i in range(4):
-        group = sorted(ordered[i*155//4:(i+1)*155//4], key=lambda p:p[3])
-        parts.extend(group[(2*j+1)*len(group)//8] for j in range(4))
+    return path, low, dims, count
 
-def export(layout, size, folder):
+
+def voron():
+    parts = [measured(path) for path in sorted(models(), key=lambda p: p.parts)]
+    assert len(parts) == 155
+    return parts
+
+
+def export(layout, size, folder, margin=5):
     folder.mkdir(exist_ok=True, parents=True)
     print(folder, len(layout))
     dx = (size - max(x+w for _, _, x, y, w, d, h in layout))/2
     dy = (size - max(y+d for _, _, x, y, w, d, h in layout))/2
-    assert min(dx, dy) > 5
+    assert min(dx, dy) > margin
     print(dx, dy, max(p[-1] for p in layout))
     boxes = []
     with open(folder / 'plate.stl', 'wb') as stl, ZipFile(folder / 'plate.3mf', 'w', ZIP_DEFLATED, compresslevel=1) as archive:
@@ -63,41 +63,50 @@ def export(layout, size, folder):
             xml.write(b'</resources><build>')
             xml.write(''.join(f'<item objectid="{i}"/>' for i in range(1,len(layout)+1)).encode())
             xml.write(b'</build></model>')
-    (folder / 'parts.txt').write_text(''.join(str(p[0].relative_to('kit/STLs'))+'\n' for p in layout), newline='\n')
+    (folder / 'parts.txt').write_text(''.join(p[0].as_posix().removeprefix('kit/STLs/')+'\n' for p in layout), newline='\n')
     (folder / 'boxes.txt').write_text(''.join(' '.join(map(str,b))+'\n' for b in boxes), newline='\n')
 
 
-if '--nine' in sys.argv:
-    plates = [[]]
+if __name__ == '__main__':
+    prepare()
+    parts = voron()
+    if '--sample' in sys.argv:
+        ordered = sorted(parts, key=lambda p: p[2][2])
+        parts = []
+        for i in range(4):
+            group = sorted(ordered[i*155//4:(i+1)*155//4], key=lambda p:p[3])
+            parts.extend(group[(2*j+1)*len(group)//8] for j in range(4))
+    if '--nine' in sys.argv:
+        plates = [[]]
+        x = y = row = 0
+        for path, low, (w, d, h), count in sorted(parts, key=lambda p: (-p[2][1], -p[2][0])):
+            if x + w > 330:
+                y += row + 4.01
+                x = row = 0
+            if y + d > 330:
+                plates.append([])
+                x = y = row = 0
+            assert max(w, d) <= 330
+            plates[-1].append((path, low, x, y, w, d, h))
+            row = max(row, d)
+            x += w + 4.01
+        assert len(plates) == 9, len(plates)
+        wanted = sys.argv[sys.argv.index('--nine')+1:]
+        for i, layout in enumerate(plates, 1):
+            if not wanted or str(i) in wanted:
+                export(layout, 350, Path('nine') / str(i))
+        sys.exit()
+
+    layout = []
     x = y = row = 0
-    for path, low, (w, d, h), count in sorted(parts, key=lambda p: (-p[2][1], -p[2][0])):
-        if x + w > 330:
+    for path, low, (w, d, h), count in sorted(parts, key=lambda p: -p[2][1]):
+        if x + w > (350 if len(parts)==16 else 1050):
             y += row + 4.01
             x = row = 0
-        if y + d > 330:
-            plates.append([])
-            x = y = row = 0
-        assert max(w, d) <= 330
-        plates[-1].append((path, low, x, y, w, d, h))
+        layout.append((path, low, x, y, w, d, h))
         row = max(row, d)
         x += w + 4.01
-    assert len(plates) == 9, len(plates)
-    wanted = sys.argv[sys.argv.index('--nine')+1:]
-    for i, layout in enumerate(plates, 1):
-        if not wanted or str(i) in wanted:
-            export(layout, 350, Path('nine') / str(i))
-    sys.exit()
-
-layout = []
-x = y = row = 0
-for path, low, (w, d, h), count in sorted(parts, key=lambda p: -p[2][1]):
-    if x + w > (350 if len(parts)==16 else 1050):
-        y += row + 4.01
-        x = row = 0
-    layout.append((path, low, x, y, w, d, h))
-    row = max(row, d)
-    x += w + 4.01
-export(layout, 1200, Path('.'))
-machine = json.loads(Path('../configs/machine.json').read_text())
-machine['printable_area'] = ['0x0','1200x0','1200x1200','0x1200']
-Path('large.json').write_text(json.dumps(machine))
+    export(layout, 1200, Path('.'))
+    machine = json.loads(Path('../configs/machine.json').read_text())
+    machine['printable_area'] = ['0x0','1200x0','1200x1200','0x1200']
+    Path('large.json').write_text(json.dumps(machine))

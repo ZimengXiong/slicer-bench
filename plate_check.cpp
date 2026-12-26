@@ -15,12 +15,13 @@ struct Box {
 };
 
 int main(int argc, char **argv) {
+    double layer = argc > 2 ? std::atof(argv[2]) : 0.2;
     std::ifstream input("boxes.txt");
     std::vector<Box> boxes;
     Box b;
     while (input >> b.left >> b.bottom >> b.right >> b.top >> b.height)
         boxes.push_back(b);
-    if (boxes.empty() || argc != 2) return 1;
+    if (boxes.empty() || argc < 2) return 1;
     auto file = std::fopen(argv[1], "r");
     if (!file) return 1;
     char line[8192];
@@ -32,7 +33,7 @@ int main(int argc, char **argv) {
     while (std::fgets(line, sizeof(line), file)) {
         if (*line == ';') {
             if (!std::strncmp(line, "; FEATURE:", 10) || !std::strncmp(line, ";TYPE:", 6))
-                skirt = std::strstr(line, "Skirt") || std::strstr(line, "SKIRT");
+                skirt = std::strstr(line, "kirt") || std::strstr(line, "SKIRT") || std::strstr(line, "upport") || std::strstr(line, "SUPPORT");
             if (!std::strncmp(line, ";LAYER_CHANGE", 13) || !std::strncmp(line, "; CHANGE_LAYER", 14)) ++changes;
             if (!std::strncmp(line, ";LAYER:", 7) || !std::strncmp(line, "; LAYER ", 8)) ++numbered;
             layers = std::max(changes, numbered);
@@ -79,7 +80,7 @@ int main(int argc, char **argv) {
     }
     int covered = 0;
     for (auto &part : boxes) {
-        if (part.moves > 10 && std::abs(part.printed - part.height) <= 0.21) ++covered;
+        if (part.moves > 10 && std::abs(part.printed - part.height) <= layer + 0.01) ++covered;
         else std::cerr << &part-boxes.data()+1 << " " << part.height << " " << part.printed << " " << part.moves << "\n";
     }
     std::printf("%d %zu %.3f %.6f %d %d %d\n", layers ? layers : int(heights.size()), heights.size(),

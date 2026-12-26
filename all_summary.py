@@ -3,19 +3,19 @@ import sys
 from pathlib import Path
 from statistics import geometric_mean, median
 
-PLATES = [1, 2, 4]
-MEMORY_PLATES = [1, 2, 4, 7]
-TRIALS = {'ubuntu-24.04': 3, 'macos-15': 2, 'windows-latest': 3}
+PLATES = [1, 2, 3, 4, 5, 6]
+MEMORY_PLATES = [1, 2, 3, 4, 5, 6, 7]
+TRIALS = {'ubuntu-24.04': 5, 'macos-15': 4, 'windows-latest': 5}
 TITLES = {'ubuntu-24.04': 'Linux x64 (ubuntu-24.04)', 'macos-15': 'macOS arm64 (macos-15)',
           'windows-latest': 'Windows x64 (windows-latest)'}
 NAMES = {
-    'dev': 'PancakeSlicer', 'low': 'PancakeSlicer', 'new': 'PancakeSlicer', 'old': 'PancakeSlicer', 'orca': 'OrcaSlicer',
+    'dev': 'PancakeSlicer', 'low': 'PancakeSlicer', 'prev': 'PancakeSlicer', 'new': 'PancakeSlicer', 'old': 'PancakeSlicer', 'orca': 'OrcaSlicer',
     'prusa': 'PrusaSlicer', 'cura': 'CuraEngine', 'bambu': 'Bambu Studio', 'super': 'SuperSlicer',
 }
 COLUMNS = ['os', 'arch', 'cpu', 'cores', 'ram_gib', 'plate', 'slicer', 'version', 'format', 'trial', 'position',
            'wall_s', 'cpu_s', 'peak_rss_kib', 'processes', 'steal_pct', 'layers', 'extrusion_z_count', 'max_print_z_mm',
-           'filament_mm3', 'reported_mm3', 'moves', 'parts', 'outside', 'half_turn', 'valid', 'status', 'ratio', 'gcode_sha']
-DEV = 'PancakeSlicer 0.6.1-dev'
+           'filament_mm3', 'reported_mm3', 'moves', 'parts', 'outside', 'half_turn', 'valid', 'parity', 'status', 'ratio', 'gcode_sha']
+DEV = 'PancakeSlicer 0.6.2-dev'
 
 rows = []
 for path in sorted(Path(sys.argv[1]).rglob('*.csv')):
@@ -26,6 +26,10 @@ for path in sorted(Path(sys.argv[1]).rglob('*.csv')):
             rows.append(r)
 
 
+def good(r):
+    return r['valid'] == 'True' and r['parity'] == 'ok'
+
+
 def label(r):
     return f"{r['slicer']} {r['version']}"
 
@@ -33,7 +37,7 @@ def label(r):
 runs = {(r['os'], label(r), int(r['plate']), int(r['trial'])): r for r in rows}
 for r in rows:
     base = runs.get((r['os'], DEV, int(r['plate']), int(r['trial'])))
-    paired = base and base['valid'] == r['valid'] == 'True'
+    paired = base and good(base) and good(r)
     r['ratio'] = f"{float(r['wall_s']) / float(base['wall_s']):.4f}" if paired else ''
 rows.sort(key=lambda r: (r['os'], int(r['plate']), int(r['trial']), int(r['position'])))
 with open('all-slicers.csv', 'w', newline='') as f:
@@ -51,7 +55,7 @@ def table(header, lines):
 
 
 complete = True
-print('Ratio is wall time over PancakeSlicer 0.6.1-dev on the same VM, above 1 is slower.')
+print('Ratio is wall time over PancakeSlicer 0.6.2-dev on the same VM, above 1 is slower.')
 print('Each plate is the median over VMs, with the lowest and highest VM in brackets.\n')
 for system, trials in TRIALS.items():
     cells = [(p, t) for p in PLATES for t in range(1, trials + 1)]
@@ -68,7 +72,7 @@ for system, trials in TRIALS.items():
         peaks = []
         for p in MEMORY_PLATES:
             values = [int(r['peak_rss_kib']) for r in rows if r['os'] == system and label(r) == name
-                      and int(r['plate']) == p and int(r['trial']) < 20 and r['valid'] == 'True']
+                      and int(r['plate']) == p and good(r)]
             ran = any(r['os'] == system and label(r) == name and int(r['plate']) == p for r in rows)
             peaks.append(round(median(values) / 1024) if values else 'missing' if ran else 'not run')
         if 'missing' in peaks or 0 in peaks:
@@ -95,4 +99,8 @@ for system in TRIALS:
             if r['os'] == system and int(r['plate']) == p and r.get('gcode_sha'):
                 found.setdefault(label(r), set()).add(r['gcode_sha'])
         print(f'G-code hashes {system} plate {p}:', {k: sorted(v) for k, v in found.items()}, '\n')
-sys.exit(not complete)
+bad = [r for r in rows if not good(r)]
+print(f'{len(rows) - len(bad)} of {len(rows)} slices are valid and pass the parity check.\n')
+for r in bad:
+    print(f"- {r['os']} plate {r['plate']} trial {r['trial']} {label(r)}: {r['status']}, parity {r['parity']}")
+sys.exit(bool(bad) or not complete)

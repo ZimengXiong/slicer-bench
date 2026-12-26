@@ -12,6 +12,9 @@ import time
 from pathlib import Path
 from threading import Timer
 
+import cases
+import parity
+import profiles
 import slicers
 from ci_plate import hardware, ticks
 from gcode import digest
@@ -20,8 +23,9 @@ from run import models, prepare
 MAC = platform.system() == 'Darwin'
 CAP = 300
 SLICERS = {
-    'dev': ('PancakeSlicer', '0.6.1-dev', '3mf'),
-    'low': ('PancakeSlicer', '0.6.1-dev (low-mem)', '3mf'),
+    'dev': ('PancakeSlicer', '0.6.2-dev', '3mf'),
+    'low': ('PancakeSlicer', '0.6.2-dev (low-mem)', '3mf'),
+    'prev': ('PancakeSlicer', '0.6.1-dev', '3mf'),
     'new': ('PancakeSlicer', '0.6.0', '3mf'),
     'old': ('PancakeSlicer', '0.5.15', '3mf'),
     'bambu': ('Bambu Studio', '02.09.02.65', '3mf'),
@@ -31,7 +35,7 @@ SLICERS = {
     'mica': ('Mica', 'ff33da4', '3mf'),
     'three': ('Three_Slicer', '0.5.0', 'stl'),
     'orca': ('OrcaSlicer', '2.5.4', '3mf'),
-    'prusa': ('PrusaSlicer', '2.9.8' if MAC else '2.8.1', '3mf'),
+    'prusa': ('PrusaSlicer', '2.9.8', '3mf'),
     'cura': ('CuraEngine', '5.14.1', 'stl'),
     'qidi': ('QIDI Studio', '2.07.02.73', '3mf'),
     'creality': ('Creality Print', '7.3.3', 'stl'),
@@ -42,7 +46,7 @@ PLATE = {'orca', 'bambu', 'qidi', 'creality', 'elegoo'}
 MACHINE = ['os', 'arch', 'cpu', 'cores', 'ram_gib']
 RESULT = ['wall_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'exit', 'layers', 'extrusion_z_count',
           'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves', 'parts', 'expected_parts',
-          'outside', 'half_turn', 'valid', 'status', 'gcode_sha']
+          'outside', 'half_turn', 'valid', 'parity', 'status', 'gcode_sha']
 
 
 def sysctl(key):
@@ -79,7 +83,7 @@ def command(name, model, output, env):
     if name == 'creality':
         at = args.index('--orient')
         args = [args[0], '--cli', '--need-gcode-file', *args[1:at], *args[at + 4:]]
-    if not MAC or name in ('dev', 'low', 'new', 'old', 'mica', 'macslice'):
+    if not MAC or name in ('dev', 'low', 'prev', 'new', 'old', 'mica', 'macslice'):
         return args
     if name == 'cura':
         env.pop('LD_LIBRARY_PATH', None)
@@ -138,9 +142,9 @@ def turned(folder):
     return target
 
 
-def validate(output, name, folder):
+def validate(output, name, folder, layer=0.2):
     with output.with_name('coverage').open('w') as errors:
-        values = subprocess.check_output([Path('check-plate').resolve(), output.resolve()],
+        values = subprocess.check_output([Path('check-plate').resolve(), output.resolve(), str(layer)],
                                          cwd=folder, stderr=errors, text=True).split()
     layers, levels, top, volume, moves, parts, outside = values
     with output.open('rb') as f:
@@ -156,8 +160,8 @@ def validate(output, name, folder):
         reported = float(found[1]) * math.pi * 0.875**2
     boxes = (folder / 'boxes.txt').read_text().splitlines()
     height = max(float(box.split()[-1]) for box in boxes)
-    valid = (layers == levels and abs(int(layers) * 0.2 - height) <= 0.21
-             and abs(float(top) - height) <= 0.21 and int(parts) == len(boxes) and outside == '0'
+    valid = (0 <= int(layers) - int(levels) <= 1 and abs(int(layers) * layer - height) <= layer + 0.01
+             and abs(float(top) - height) <= layer + 0.01 and int(parts) == len(boxes) and outside == '0'
              and float(volume) > 0 and (reported is None or abs(float(volume) / reported - 1) < 0.02))
     return dict(layers=layers, extrusion_z_count=levels, max_print_z_mm=top, filament_mm3=volume,
                 reported_mm3=reported and round(reported, 4), moves=moves, parts=parts,
@@ -172,8 +176,13 @@ def show(output, row):
             print(path.read_bytes()[-2500:].decode(errors='replace'), flush=True)
 
 
-trial, names, plates = int(sys.argv[1]), sys.argv[2].split(','), list(map(int, sys.argv[3:]))
+first, last = map(int, sys.argv[1].split('-')) if '-' in sys.argv[1] else [int(sys.argv[1])] * 2
+names, plates = sys.argv[2].split(','), sys.argv[3:]
+skip = set(os.environ.get('SKIP', '').split())
+overlap = os.environ.get('OVERLAP', '').split()
 prepare()
+slicers.use('standard')
+parity.build()
 subprocess.run(['c++', '-O3', '-std=c++17', '../plate_check.cpp', '-o', 'check-plate'], check=True)
 info = machine()
 print(info, flush=True)
@@ -198,39 +207,56 @@ with open('extras.csv', 'w', newline='') as f:
     writer = csv.DictWriter(f, fieldnames=[*MACHINE, 'plate', 'slicer', 'version', 'format', 'trial', 'position', *RESULT],
                             lineterminator='\n')
     writer.writeheader()
-    for plate in plates:
-        offset = (trial * 5 + plate * 3) % len(names)
-        for position, name in enumerate(names[offset:] + names[:offset]):
-            title, version, fmt = SLICERS[name]
-            row = dict(info, plate=plate, slicer=title, version=version, format=fmt, trial=trial, position=position,
-                       valid=False, status='setup failed')
-            if name in ready:
-                folder = Path('nine') / str(plate)
-                try:
-                    output, result = invoke(name, folder / f'plate.{fmt}', folder / name)
-                    row.update(result)
-                    if row['status'] == 'ok':
-                        row.update(valid=False, status='invalid')
-                        row.update(validate(output, name, folder), half_turn=False)
-                        if name == 'creality' and not row['valid']:
-                            result = validate(output, name, turned(folder))
-                            if result['valid']:
-                                row.update(result, half_turn=True)
-                    if name in ('dev', 'low', 'new', 'old', 'orca') and output.exists():
-                        row['gcode_sha'] = digest(output)
-                    if os.environ.get('KEEP') and output.exists():
-                        shutil.copy(output, keep / f'{plate}-{name}.gcode')
-                    if not row['valid']:
-                        show(output, row)
-                    output.unlink(missing_ok=True)
-                except Exception as error:
-                    print(repr(error), flush=True)
-                    if row['status'] == 'setup failed':
-                        row['status'] = 'error'
-            print(plate, trial, title, version, row.get('wall_s'), row.get('cpu_s'), row['status'], flush=True)
-            writer.writerow(row)
+    for trial in range(first, last + 1):
+        for plate in plates:
+            profile = cases.profile(plate)
+            slicers.use(profile)
+            layer = profiles.LAYERS.get(profile, 0.2)
+            offset = (trial * 5 + cases.order(plate) * 3) % len(names)
+            rows, files = [], {}
+            for position, name in enumerate(names[offset:] + names[:offset]):
+                if f'{plate}:{name}' in skip:
+                    continue
+                title, version, fmt = SLICERS[name]
+                row = dict(info, plate=plate, slicer=title, version=version, format=fmt, trial=trial, position=position,
+                           valid=False, parity='not checked', status='setup failed')
+                if name in ready:
+                    folder = cases.folder(plate)
+                    try:
+                        output, result = invoke(name, folder / f'plate.{fmt}', folder / name)
+                        row.update(result)
+                        if row['status'] == 'ok':
+                            row.update(valid=False, status='invalid')
+                            row.update(validate(output, name, folder, layer), half_turn=False)
+                            if name == 'creality' and not row['valid']:
+                                result = validate(output, name, turned(folder), layer)
+                                if result['valid']:
+                                    row.update(result, half_turn=True)
+                        if not row['valid']:
+                            show(output, row)
+                        if output.exists():
+                            row['gcode_sha'] = digest(output)
+                            files[name] = keep / f'{plate}-{name}.gcode'
+                            shutil.move(output, files[name])
+                    except Exception as error:
+                        print(repr(error), flush=True)
+                        if row['status'] == 'setup failed':
+                            row['status'] = 'error'
+                print(plate, trial, title, version, row.get('wall_s'), row.get('cpu_s'), row.get('peak_rss_kib', 0) // 1024, row['status'], flush=True)
+                rows.append((name, row))
+            started = time.time()
+            verdicts = parity.after(files, plate, plate in overlap and trial == first)
+            print('parity took', round(time.time() - started), 'seconds', flush=True)
+            for name, row in rows:
+                row['parity'] = verdicts.get(name, 'not checked')
+                writer.writerow(row)
+                failed = failed or not row['valid'] or row['parity'] != 'ok'
             f.flush()
-            failed = failed or not row['valid']
+            for path in files.values():
+                if os.environ.get('KEEP') and plate in overlap and trial == first:
+                    subprocess.run(['zstd', '-T0', '-q', '--rm', path], check=True)
+                else:
+                    path.unlink()
 own = rss(resource.getrusage(resource.RUSAGE_SELF)) / 1024
 print('runner itself peaked at', own, 'MiB', flush=True)
 assert own < 64

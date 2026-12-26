@@ -1,0 +1,15 @@
+{
+  "benchy": {"title": "3DBenchy", "model": "3dbenchy", "profile": "everyday"},
+  "pi4_case": {"title": "Raspberry Pi 4 case", "model": "raspberry_pi4_case", "profile": "everyday"},
+  "mini_z_bottom": {"title": "Prusa MINI Z bottom", "model": "prusa_mini_z_bottom", "profile": "everyday"},
+  "gridfinity_5x3": {"title": "Gridfinity 5x3 baseplate", "model": "gridfinity_weighted_baseplate_5x3", "profile": "everyday"},
+  "nema23_gearbox": {"title": "NEMA 23 gearbox", "model": "nema23_planetary_gearbox_body", "profile": "everyday"},
+  "moon_tycho": {"title": "NASA Moon, Tycho crater", "model": "nasa_moon_tycho_crater", "profile": "everyday"},
+  "xl_plate": {"title": "XL plate", "pack": "voron", "profile": "standard"},
+  "xl_benchy": {"title": "XL 3DBenchy", "model": "3dbenchy", "scale": 4, "profile": "standard"},
+  "fine_moon": {"title": "Fine detail, 0.12 mm layers", "model": "nasa_moon_tycho_crater", "profile": "fine"},
+  "tree_arm": {"title": "Tree supports", "model": "so101_follower_arm_plate", "profile": "tree"},
+  "functional_gearbox": {"title": "Functional, 4 walls and 40% gyroid", "model": "nema23_planetary_gearbox_body", "profile": "standard"},
+  "arachne_gridfinity": {"title": "Arachne walls", "model": "gridfinity_weighted_baseplate_5x3", "profile": "everyday"},
+  "classic_gridfinity": {"title": "Classic walls", "model": "gridfinity_weighted_baseplate_5x3", "profile": "classic"}
+}

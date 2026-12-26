@@ -11,7 +11,7 @@
 
 constexpr double PI = 3.14159265358979323846;
 constexpr double FILAMENT = PI * 0.875 * 0.875;
-constexpr double LAYER = 0.2;
+double LAYER = 0.2;
 constexpr double PIXEL = 0.1;
 constexpr int SIZE = 3520;
 constexpr int WORDS = SIZE / 64;
@@ -20,8 +20,8 @@ constexpr double OUTER_SPEED = 120;
 constexpr double DEFAULT_ACCEL = 5000;
 constexpr double MAX_ACCEL = 20000;
 
-enum Role { OUTER, INNER, OVERHANG, SOLID, SPARSE, GAP, OTHER, TRAVEL, ROLES };
-const char *NAMES[] = {"outer", "inner", "overhang", "solid", "sparse", "gap", "other", "travel"};
+enum Role { OUTER, INNER, OVERHANG, SOLID, SPARSE, GAP, SUPPORT, OTHER, TRAVEL, ROLES };
+const char *NAMES[] = {"outer", "inner", "overhang", "solid", "sparse", "gap", "support", "other", "travel"};
 
 struct Segment {
     float x0, y0, x1, y1, width;
@@ -62,12 +62,13 @@ Role classify(const char *name) {
     s.erase(s.find_last_not_of(" \r\n") + 1);
     for (auto &c : s) c = std::tolower(c);
     auto has = [&](const char *part) { return s.find(part) != std::string::npos; };
+    if (has("support")) return SUPPORT;
     if (has("overhang")) return OVERHANG;
     if (has("bridge")) return SOLID;
     if (has("gap") || has("thin wall")) return GAP;
     if (has("outer") || has("external")) return OUTER;
     if (has("inner") || has("perimeter") || has("wall")) return INNER;
-    if (has("skirt") || has("brim") || has("support") || has("custom") || has("prime")) return OTHER;
+    if (has("skirt") || has("brim") || has("custom") || has("prime")) return OTHER;
     if (has("sparse") || s == "fill" || s == "infill" || s == "internal infill") return SPARSE;
     if (has("solid") || has("surface") || has("skin") || has("top") || has("bottom")) return SOLID;
     return OTHER;
@@ -300,7 +301,7 @@ Maps draw(const Print &print, size_t layer) {
         for (to = from; to < segments.size() && segments[to].chain == segments[from].chain; ++to) {
             outer |= segments[to].role == OUTER;
             wall &= segments[to].role == OUTER || segments[to].role == OVERHANG;
-            if (segments[to].role != SPARSE && segments[to].role != OTHER) bead(maps.shell, segments[to]);
+            if (segments[to].role != SPARSE && segments[to].role != SUPPORT && segments[to].role != OTHER) bead(maps.shell, segments[to]);
         }
         auto &first = segments[from], &last = segments[to - 1];
         if (!wall || !outer || to - from < 3 || std::hypot(first.x0 - last.x1, first.y0 - last.y1) > 1) continue;
@@ -329,6 +330,9 @@ struct Overlap {
 };
 
 int main(int argc, char **argv) {
+    LAYER = std::atof(argv[1]);
+    ++argv;
+    --argc;
     std::vector<Print> prints;
     for (int k = 1; k < argc; ++k) prints.push_back(load(argv[k]));
     auto &own = prints[0];
@@ -344,7 +348,8 @@ int main(int argc, char **argv) {
         }
     }
     double filament = 0;
-    for (auto value : own.filament) filament += value;
+    for (int role = 0; role < ROLES; ++role)
+        if (role != SUPPORT) filament += own.filament[role];
     std::printf("{\"layers\": %zu, \"max_z\": %.3f, \"filament_mm3\": %.2f, \"moves\": %ld, \"arcs\": %ld, \"travels\": %ld, "
                 "\"retractions\": %ld, \"seconds\": %.0f, \"roles\": {",
                 own.heights.size(), own.top, filament, own.moves, own.arcs, own.travels, own.retractions, own.seconds);

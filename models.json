@@ -1,0 +1,51 @@
+{
+  "prusa_mini_z_bottom": {
+    "title": "Prusa MINI Z bottom",
+    "license": "GPL-3.0",
+    "url": "https://raw.githubusercontent.com/prusa3d/Original-Prusa-MINI/853bc30c4b10190f1d669ed6d0a567e333c28f21/STL/MINI-z-bottom.stl",
+    "sha256": "6bda55a583838f1858b3efcc63b2939b8af9f6c660848700d81a7ffab5a30ec5",
+    "turn": "z+"
+  },
+  "nasa_moon_tycho_crater": {
+    "title": "Moon, Tycho crater",
+    "license": "NASA media, free and without copyright (README)",
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/11ebb4ee043715aefbba6aeec8a61746fad67fa7/3D%20Printing/Moon%20-%20Tycho/Moon%20-%20Tycho.stl",
+    "sha256": "2d8b69f5d0ddc6b4c020da465744a4c1b91d177953ea419c68ae46408accbdf0",
+    "turn": "z+"
+  },
+  "gridfinity_weighted_baseplate_5x3": {
+    "title": "Gridfinity weighted baseplate",
+    "license": "GPL-3.0",
+    "url": "https://raw.githubusercontent.com/ostat/gridfinity_extended_openscad/94d5a3e2d39e0b90894c042a255fc487cfcc9197/Renders/weighted_baseplate.stl",
+    "sha256": "cac783742ef992cfb88d23e352f0cf6f8bfee28f6078e145af064eeb341a99b4",
+    "turn": "z+"
+  },
+  "so101_follower_arm_plate": {
+    "title": "SO-101 follower arm plate",
+    "license": "Apache-2.0",
+    "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/141aea7bcac2744d92998e30268c413202a56f96/STL/SO101/Follower/Prusa_Follower_SO101.stl",
+    "sha256": "e1604c622f0d48d7e83e939b3ca7d7b199057da1b99b8a1d76ba43bbfb93363d",
+    "turn": "z+"
+  },
+  "nema23_planetary_gearbox_body": {
+    "title": "NEMA 23 gearbox body",
+    "license": "MIT",
+    "url": "https://raw.githubusercontent.com/kshitij9292/Nema23_planetary_gearbox_25-1-/186f3e8d94cdf31b072d26dc5f3d3876c3040186/Body.stl",
+    "sha256": "0989a90e79d22ad323bf976c0a4569318da3bae6bd208598f738ad5ae98a018a",
+    "turn": "x-"
+  },
+  "raspberry_pi4_case": {
+    "title": "Raspberry Pi 4 case",
+    "license": "MIT",
+    "url": "https://raw.githubusercontent.com/canalBrincandoComIdeias/Q1125/d3f7d98ab86690d98f1272176472c901325e9392/Q1125-Github/K.118%20-%20Case%20montTUDO%20para%20Raspberry%20Pi%204.stl",
+    "sha256": "667fba333540330d8e47fa40c066694066179076d0c1a3c089b1228aff7f17ca",
+    "turn": "z+"
+  },
+  "3dbenchy": {
+    "title": "3DBenchy",
+    "license": "CC0 (3dbenchy.com/license)",
+    "url": "https://raw.githubusercontent.com/CreativeTools/3DBenchy/b542785f9642ab39db8a778a0ccc934b3ebd829a/Single-part/3DBenchy.stl",
+    "sha256": "6ab57f1c3f8e86bc3cbd302c6fa6270acf06277c6335454e922419c25d42e97e",
+    "turn": "z+"
+  }
+}

@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import cases
+import parity
 import slicers
 import winproc
 from ci_plate import VERSIONS, fields
@@ -17,6 +19,7 @@ CAP = 300
 PROGRAMS = {
     'dev': 'dev/resources/engine/nonplanar_slice_tool.exe',
     'low': 'dev/resources/engine/nonplanar_slice_tool.exe',
+    'prev': 'prev/resources/engine/nonplanar_slice_tool.exe',
     'new': 'new/resources/engine/nonplanar_slice_tool.exe',
     'old': 'old/resources/engine/nonplanar_slice_tool.exe',
     'orca': 'orca/orca-slicer.exe',
@@ -75,11 +78,11 @@ def show(output):
             print(path.read_bytes()[-3000:].decode(errors='replace'), flush=True)
 
 
-def measure(plate, name, trial, position, machine):
-    folder = Path('nine') / str(plate)
+def measure(plate, name, trial, position, machine, files):
+    folder = cases.folder(plate)
     fmt = 'stl' if name == 'cura' else '3mf'
-    row = dict(plate=plate, slicer=name, version=VERSIONS.get(name, '0.6.1-dev (low-mem)'), format=fmt, trial=trial,
-               position=position, valid=False, **machine)
+    row = dict(plate=plate, slicer=name, version=VERSIONS.get(name, '0.6.2-dev (low-mem)'), format=fmt, trial=trial,
+               position=position, valid=False, parity='not checked', **machine)
     output = folder / name / 'p.gcode'
     try:
         output, result = invoke(name, folder / f'plate.{fmt}', folder / name)
@@ -94,20 +97,22 @@ def measure(plate, name, trial, position, machine):
     if not row['valid']:
         print(row, flush=True)
         show(output)
-    if name in ('dev', 'low', 'new', 'old', 'orca') and output.exists():
+    if output.exists():
         row['gcode_sha'] = digest(output)
-    if os.environ.get('KEEP') and output.exists():
         Path('keep').mkdir(exist_ok=True)
-        os.replace(output, f'keep/{plate}-{name}.gcode')
-    output.unlink(missing_ok=True)
+        files[name] = Path(f'keep/{plate}-{name}.gcode')
+        os.replace(output, files[name])
     print(plate, trial, name, row.get('wall_s'), row.get('cpu_s'), row.get('peak_rss_kib'), row['status'], flush=True)
     return row
 
 
 if __name__ == '__main__':
     trial = int(sys.argv[1])
-    plates = list(map(int, sys.argv[2:]))
+    plates = sys.argv[2:]
+    overlap = os.environ.get('OVERLAP', '').split()
     prepare()
+    slicers.use('standard')
+    parity.build()
     subprocess.run(['g++', '-O3', '-static', '../plate_check.cpp', '-o', 'check-plate.exe'], check=True)
     os.replace('check-plate.exe', 'check-plate')
     machine = hardware()
@@ -128,15 +133,20 @@ if __name__ == '__main__':
             print('warmup', name, repr(error), flush=True)
     failed = []
     with open('fast.csv', 'w', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=[*fields(machine), 'processes', 'status', 'gcode_sha'], lineterminator='\n')
+        writer = csv.DictWriter(f, fieldnames=[*fields(machine), 'processes', 'parity', 'status', 'gcode_sha'], lineterminator='\n')
         writer.writeheader()
         for plate in plates:
-            offset = (trial * 3 + plate * 2) % len(ORDER)
-            for position, name in enumerate(ORDER[offset:] + ORDER[:offset]):
-                row = measure(plate, name, trial, position, machine)
-                if not row['valid']:
-                    failed.append((plate, name, row['status']))
+            offset = (trial * 3 + int(plate) * 2) % len(ORDER)
+            files = {}
+            rows = [measure(plate, name, trial, position, machine, files) for position, name in enumerate(ORDER[offset:] + ORDER[:offset])]
+            verdicts = parity.after(files, plate, plate in overlap)
+            for row in rows:
+                row['parity'] = verdicts.get(row['slicer'], 'not checked')
+                if not row['valid'] or row['parity'] != 'ok':
+                    failed.append((plate, row['slicer'], row['status'], row['parity']))
                 writer.writerow(row)
-                f.flush()
+            f.flush()
+            for path in files.values():
+                path.unlink()
     if failed:
         sys.exit(f'Failed: {failed}')
