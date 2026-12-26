@@ -1,8 +1,5 @@
 name: realworld-bench
 on:
-  push:
-    branches: [ci/realworld-bench]
-    paths: [.github/workflows/bench.yml, corpus/shards.json]
   workflow_dispatch:
     inputs:
       os:
