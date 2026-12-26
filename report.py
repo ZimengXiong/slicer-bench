@@ -34,6 +34,10 @@ def read(out):
     cases = set()
     for folder in folders:
         m = json.loads((folder / "run.json").read_text())
+        if any(prev["run_id"] == m["run_id"] for prev in meta):
+            raise ValueError("duplicate run ID")
+        if meta and m["platform"].split("-")[0] != meta[0]["platform"].split("-")[0]:
+            raise ValueError("do not pool operating systems")
         if meta and any(
             m[k] != meta[0][k] for k in ("manifest", "engines", "configs", "trials")
         ):
@@ -78,15 +82,15 @@ def summarize(data, names, categories, mode):
             ]
             valid = [r for r in group if r[mode]]
             sample = totals if cat == "Overall" else valid
-            row = dict(
-                scope=mode,
-                slicer=name,
-                category=cat,
-                n=len(valid),
-                cases=len(group),
-                matched=sum(r["matched"] for r in group),
-                categories=len({r["category"] for r in valid}),
-            )
+            row = {
+                "scope": mode,
+                "slicer": name,
+                "category": cat,
+                "n": len(valid),
+                "cases": len(group),
+                "matched": sum(r["matched"] for r in group),
+                "categories": len({r["category"] for r in valid}),
+            }
             for key in ("speed", "rss_mib", "ram_ratio", "wall_s"):
                 row[key] = geom(sample, key)
             for metric, key in [("speed", "speed"), ("memory", "ram_ratio")]:
@@ -115,33 +119,33 @@ def comparisons(samples, cases, names):
                 if not all(r["valid"] == "True" for r in a + b):
                     continue
                 ratios.append(
-                    dict(
-                        category=CASES[case]["category"],
-                        matched=all(
+                    {
+                        "category": CASES[case]["category"],
+                        "matched": all(
                             r["matched"] == "True"
                             for r in a + b + samples[case, "orca"]
                         ),
-                        speed=st.median(
+                        "speed": st.median(
                             float(y["wall_s"]) / float(x["wall_s"])
                             for x, y in zip(a, b, strict=True)
                         ),
-                        ram_ratio=st.median(
+                        "ram_ratio": st.median(
                             float(y["rss_mib"]) / float(x["rss_mib"])
                             for x, y in zip(a, b, strict=True)
                         ),
-                    )
+                    }
                 )
             for mode in ("valid", "matched"):
                 subset = [r for r in ratios if mode == "valid" or r["matched"]]
                 cats = sorted({r["category"] for r in subset})
-                row = dict(
-                    candidate=candidate,
-                    baseline=baseline,
-                    scope=mode,
-                    n=len(subset),
-                    cases=len(cases),
-                    categories=len(cats),
-                )
+                row = {
+                    "candidate": candidate,
+                    "baseline": baseline,
+                    "scope": mode,
+                    "n": len(subset),
+                    "cases": len(cases),
+                    "categories": len(cats),
+                }
                 for k in ("speed", "ram_ratio"):
                     means = [
                         geom([r for r in subset if r["category"] == c], k) for c in cats
@@ -175,13 +179,13 @@ def generate(out):
             rows = samples[case, name]
             matched = all(r["matched"] == "True" for r in rows + ref)
             valid = all(r["valid"] == "True" for r in rows + ref)
-            row = dict(
-                case=case,
-                slicer=name,
-                category=rows[0]["category"],
-                valid=valid,
-                matched=matched,
-                issues=" / ".join(
+            row = {
+                "case": case,
+                "slicer": name,
+                "category": rows[0]["category"],
+                "valid": valid,
+                "matched": matched,
+                "issues": " / ".join(
                     sorted(
                         {
                             r[k]
@@ -191,7 +195,7 @@ def generate(out):
                         }
                     )
                 ),
-            )
+            }
             if valid:
                 for k in ("wall_s", "rss_mib"):
                     row.update(distribution(rows, k))
@@ -239,7 +243,7 @@ def generate(out):
         "# Slicer benchmark",
         "",
         f"{len(cases)} cases across {len(categories)} categories, {len(names)} slicer modes and {main['trials']} measured trials per case. "
-        f"Verification covered {len(all_rows)} invocations including startup and warmups. {invalid} invalid, {unmatched} valid with parity differences.",
+        + f"Verification covered {len(all_rows)} invocations including startup and warmups. {invalid} invalid, {unmatched} valid with parity differences.",
         "",
         f"{main['platform']} on {len(meta)} {'runner' if len(meta) == 1 else 'runners'}. "
         + ", ".join(sorted({m["cpu"] for m in meta}))
@@ -282,7 +286,7 @@ def generate(out):
     )
     for r in startup:
 
-        def ms(key):
+        def ms(key, r=r):
             return fmt(r["wall_s_" + key] * 1000, 1) if r["valid"] else "—"
 
         lines.append(

@@ -5,20 +5,20 @@ import matplotlib
 
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
-from matplotlib.font_manager import fontManager
 from matplotlib.colors import TwoSlopeNorm
+from matplotlib.font_manager import fontManager
 
-LABELS = dict(
-    dev="Pancake 0.6.2-dev",
-    low="0.6.2-dev low memory",
-    prev="Pancake 0.6.1-dev",
-    old="Pancake 0.5.15",
-    orca="OrcaSlicer",
-    prusa="PrusaSlicer",
-    bambu="Bambu Studio",
-    cura="CuraEngine",
-    super="SuperSlicer",
-)
+LABELS = {
+    "dev": "Pancake 0.6.2-dev",
+    "low": "0.6.2-dev low memory",
+    "prev": "Pancake 0.6.1-dev",
+    "old": "Pancake 0.5.15",
+    "orca": "OrcaSlicer",
+    "prusa": "PrusaSlicer",
+    "bambu": "Bambu Studio",
+    "cura": "CuraEngine",
+    "super": "SuperSlicer",
+}
 
 
 def draw(out):

@@ -123,12 +123,12 @@ def pack(name, case):
         count = (f.tell() - 84) // 50
         f.seek(80)
         f.write(struct.pack("<I", count))
-    info = dict(
-        sha256=digest(path),
-        triangles=count,
-        boxes=boxes,
-        height=max(b[4] for b in boxes),
-    )
+    info = {
+        "sha256": digest(path),
+        "triangles": count,
+        "boxes": boxes,
+        "height": max(b[4] for b in boxes),
+    }
     if info["sha256"] != PINNED[path.name]:
         raise ValueError(f"{name} generated geometry differs from the pinned STL")
     path.with_suffix(".json").write_text(json.dumps(info))
@@ -140,6 +140,6 @@ def fetch(names):
     (WORK / "raw").mkdir(exist_ok=True)
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(download, sorted({k for n in names for k in CASES[n]["parts"]})))
-    pack("startup", dict(columns=1, parts=["startup"], scale=1))
+    pack("startup", {"columns": 1, "parts": ["startup"], "scale": 1})
     for n in names:
         pack(n, CASES[n])

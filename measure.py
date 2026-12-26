@@ -43,13 +43,13 @@ def invoke(args, log, env, timeout=240):
     wall = (time.perf_counter_ns() - start) / 1e9
     timer.cancel()
     proc.returncode = os.waitstatus_to_exitcode(status)
-    return dict(
-        code=proc.returncode,
-        expired=bool(expired),
-        wall_s=wall,
-        cpu_s=usage.ru_utime + usage.ru_stime,
-        peak_rss_kib=usage.ru_maxrss // (1024 if sys.platform == "darwin" else 1),
-    )
+    return {
+        "code": proc.returncode,
+        "expired": bool(expired),
+        "wall_s": wall,
+        "cpu_s": usage.ru_utime + usage.ru_stime,
+        "peak_rss_kib": usage.ru_maxrss // (1024 if sys.platform == "darwin" else 1),
+    }
 
 
 def pressure():
@@ -118,22 +118,22 @@ def run(out, names, engines, trials):
             ),
             cpu,
         )
-    meta = dict(
-        run_id=uuid.uuid4().hex,
-        platform=platform.platform(),
-        machine=platform.node(),
-        cpu=cpu,
-        threads=os.cpu_count(),
-        trials=trials,
-        canary=test,
-        inputs=inputs,
-        engines={
-            n: dict(version=slicers.VERSIONS[n], sha256=digest(slicers.program(n)))
+    meta = {
+        "run_id": uuid.uuid4().hex,
+        "platform": platform.platform(),
+        "machine": platform.node(),
+        "cpu": cpu,
+        "threads": os.cpu_count(),
+        "trials": trials,
+        "canary": test,
+        "inputs": inputs,
+        "engines": {
+            n: {"version": slicers.VERSIONS[n], "sha256": digest(slicers.program(n))}
             for n in engines
         },
-        manifest=digest(ROOT / "corpus/manifest.json"),
-        configs={p.name: digest(p) for p in (ROOT / "configs").iterdir()},
-    )
+        "manifest": digest(ROOT / "corpus/manifest.json"),
+        "configs": {p.name: digest(p) for p in (ROOT / "configs").iterdir()},
+    }
     (out / "run.json").write_text(json.dumps(meta, indent=2))
     print("RSS canary", test, flush=True)
     for i, case in enumerate(cases):
@@ -153,15 +153,17 @@ def run(out, names, engines, trials):
                 )
                 with (dest / "log").open("wb") as log:
                     before = pressure()
-                    row = dict(
-                        case=case,
-                        trial=trial,
-                        slicer=name,
-                        position=position,
-                        profile=profile,
-                        start=time.time(),
-                        load1=os.getloadavg()[0] if hasattr(os, "getloadavg") else None,
-                    )
+                    row = {
+                        "case": case,
+                        "trial": trial,
+                        "slicer": name,
+                        "position": position,
+                        "profile": profile,
+                        "start": time.time(),
+                        "load1": os.getloadavg()[0]
+                        if hasattr(os, "getloadavg")
+                        else None,
+                    }
                     row.update(invoke(args, log, child))
                     row["stall_s"] = (pressure() - before) / 1e6
                 row.update(

@@ -12,39 +12,37 @@ import slicers
 from corpus import CASES, PINNED, ROOT, WORK, digest
 
 CHECKER = WORK / ("paths.exe" if os.name == "nt" else "paths")
-TARGETS = dict(
-    outer=(0.42, 120, 3000),
-    inner=(0.45, 200, 5000),
-    sparse=(0.45, 200, 5000),
-    travel=(0, 350, 7000),
-)
-KEYS = set(
-    [
-        "layer_height",
-        "initial_layer_print_height",
-        "first_layer_height",
-        "wall_generator",
-        "wall_loops",
-        "perimeters",
-        "perimeter_generator",
-        "fill_pattern",
-        "sparse_infill_pattern",
-        "sparse_infill_density",
-        "fill_density",
-        "top_shell_layers",
-        "bottom_shell_layers",
-        "top_solid_layers",
-        "bottom_solid_layers",
-        "seam_position",
-        "small_perimeter_speed",
-        "enable_support",
-        "support_material",
-        "support_type",
-        "support_style",
-        "support_material_style",
-        "binary_gcode",
-    ]
-)
+TARGETS = {
+    "outer": (0.42, 120, 3000),
+    "inner": (0.45, 200, 5000),
+    "sparse": (0.45, 200, 5000),
+    "travel": (0, 350, 7000),
+}
+KEYS = {
+    "layer_height",
+    "initial_layer_print_height",
+    "first_layer_height",
+    "wall_generator",
+    "wall_loops",
+    "perimeters",
+    "perimeter_generator",
+    "fill_pattern",
+    "sparse_infill_pattern",
+    "sparse_infill_density",
+    "fill_density",
+    "top_shell_layers",
+    "bottom_shell_layers",
+    "top_solid_layers",
+    "bottom_solid_layers",
+    "seam_position",
+    "small_perimeter_speed",
+    "enable_support",
+    "support_material",
+    "support_type",
+    "support_style",
+    "support_material_style",
+    "binary_gcode",
+}
 
 
 def compile_checker():
@@ -105,21 +103,21 @@ def metadata(path, settings):
     length = re.search(
         r"^; *(?:total filament length|filament used) *(?:\[mm\])? *[=:] *([\d.]+)(m?)",
         text,
-        re.I | re.M,
+        re.IGNORECASE | re.MULTILINE,
     )
     reported_volume = (
         float(length[1]) * (1000 if length[2] else 1) * math.pi * 0.875**2
         if length
         else 0
     )
-    return dict(
-        reported_mm3=reported_volume,
-        header=" / ".join(source),
-        changed=json.dumps(changed, sort_keys=True),
-        unreported=" ".join(sorted(settings.keys() - reported.keys())),
-        text=not head.startswith(b"GCDE") and b"\0" not in head + tail,
-        complete=complete,
-    )
+    return {
+        "reported_mm3": reported_volume,
+        "header": " / ".join(source),
+        "changed": json.dumps(changed, sort_keys=True),
+        "unreported": " ".join(sorted(settings.keys() - reported.keys())),
+        "text": not head.startswith(b"GCDE") and b"\0" not in head + tail,
+        "complete": complete,
+    }
 
 
 def assess(row, ref, info):
@@ -130,13 +128,13 @@ def assess(row, ref, info):
     name = row["slicer"]
     profile = row["profile"]
     if row.get("error"):
-        return dict(
-            valid=False,
-            matched=False,
-            errors=row["error"],
-            differences="",
-            exceptions="",
-        )
+        return {
+            "valid": False,
+            "matched": False,
+            "errors": row["error"],
+            "differences": "",
+            "exceptions": "",
+        }
     expected = {
         "bambu": "BambuStudio 02.09.02.65",
         "orca": "OrcaSlicer 2.5.4",
@@ -202,13 +200,13 @@ def assess(row, ref, info):
         note.append("120 mm/s small perimeters can also slow inner walls")
     if profile in ("tree", "normal"):
         note.append("support geometry varies by implementation")
-    return dict(
-        valid=not fatal,
-        matched=not (fatal or mismatch),
-        errors=" | ".join(fatal),
-        differences=" | ".join(mismatch),
-        exceptions=" | ".join(note),
-    )
+    return {
+        "valid": not fatal,
+        "matched": not (fatal or mismatch),
+        "errors": " | ".join(fatal),
+        "differences": " | ".join(mismatch),
+        "exceptions": " | ".join(note),
+    }
 
 
 def group(out, meta, case, trial, folders):
@@ -218,14 +216,14 @@ def group(out, meta, case, trial, folders):
     paths = []
     for n in sorted(meta["engines"], key=lambda n: n != "orca"):
         dest = out / case / str(trial) / n
-        row = dict(
-            run_id=meta["run_id"],
-            case=case,
-            trial=trial,
-            slicer=n,
-            profile=profile,
-            category=CASES.get(case, {}).get("category", "Startup"),
-        )
+        row = {
+            "run_id": meta["run_id"],
+            "case": case,
+            "trial": trial,
+            "slicer": n,
+            "profile": profile,
+            "category": CASES.get(case, {}).get("category", "Startup"),
+        }
         rows[n] = row
         try:
             measurement = json.loads((dest / "measurement.json").read_text())

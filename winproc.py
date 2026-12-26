@@ -90,11 +90,11 @@ def run(args, log, env, cap):
     call(kernel.TerminateJobObject, [wintypes.HANDLE, wintypes.UINT], job, 1)
     proc.wait()
     call(kernel.CloseHandle, [wintypes.HANDLE], job)
-    return dict(
-        code=proc.returncode,
-        expired=expired,
-        processes=usage.processes,
-        wall_s=wall,
-        cpu_s=(usage.user + usage.kernel) / 1e7,
-        peak_rss_kib=memory.peak // 1024,
-    )
+    return {
+        "code": proc.returncode,
+        "expired": expired,
+        "processes": usage.processes,
+        "wall_s": wall,
+        "cpu_s": (usage.user + usage.kernel) / 1e7,
+        "peak_rss_kib": memory.peak // 1024,
+    }

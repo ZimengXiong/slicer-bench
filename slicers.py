@@ -4,17 +4,17 @@ from functools import cache
 
 from corpus import WORK
 
-VERSIONS = dict(
-    dev="PancakeSlicer 0.6.2-dev",
-    low="PancakeSlicer 0.6.2-dev --low-memory",
-    prev="PancakeSlicer 0.6.1-dev",
-    old="PancakeSlicer 0.5.15",
-    orca="OrcaSlicer 2.5.4",
-    prusa="PrusaSlicer 2.9.8",
-    bambu="Bambu Studio 02.09.02.65",
-    cura="CuraEngine 5.14.1",
-    super="SuperSlicer 2.5.59.13",
-)
+VERSIONS = {
+    "dev": "PancakeSlicer 0.6.2-dev",
+    "low": "PancakeSlicer 0.6.2-dev --low-memory",
+    "prev": "PancakeSlicer 0.6.1-dev",
+    "old": "PancakeSlicer 0.5.15",
+    "orca": "OrcaSlicer 2.5.4",
+    "prusa": "PrusaSlicer 2.9.8",
+    "bambu": "Bambu Studio 02.09.02.65",
+    "cura": "CuraEngine 5.14.1",
+    "super": "SuperSlicer 2.5.59.13",
+}
 PLATE = {"orca", "bambu"}
 SYSTEM = platform.system()
 META = {
@@ -27,23 +27,26 @@ META = {
     "print_settings_id",
     "filament_settings_id",
 }
-WIN = dict(
-    orca="orca-slicer.exe",
-    bambu="bambu-studio.exe",
-    prusa="prusa-slicer-console.exe",
-    super="superslicer_console.exe",
-    cura="CuraEngine.exe",
-)
-MAC = dict(
-    orca="OrcaSlicer",
-    bambu="BambuStudio",
-    prusa="PrusaSlicer",
-    super="SuperSlicer",
-    cura="CuraEngine",
-)
-LINUX = dict(
-    orca="orca-slicer", bambu="bambu-studio", super="superslicer", cura="CuraEngine"
-)
+WIN = {
+    "orca": "orca-slicer.exe",
+    "bambu": "bambu-studio.exe",
+    "prusa": "prusa-slicer-console.exe",
+    "super": "superslicer_console.exe",
+    "cura": "CuraEngine.exe",
+}
+MAC = {
+    "orca": "OrcaSlicer",
+    "bambu": "BambuStudio",
+    "prusa": "PrusaSlicer",
+    "super": "SuperSlicer",
+    "cura": "CuraEngine",
+}
+LINUX = {
+    "orca": "orca-slicer",
+    "bambu": "bambu-studio",
+    "super": "superslicer",
+    "cura": "CuraEngine",
+}
 
 
 @cache
