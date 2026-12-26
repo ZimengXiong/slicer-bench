@@ -104,7 +104,7 @@ class Canvas:
             self.text(x, y + px * 0.56, lines[1], px * 0.86, SOFT)
 
     def save(self, name):
-        self.text(92, H - 66, 'github.com/ZimengXiong/slicer-bench', 40, SOFT)
+        self.text(92, H - 66, 'github.com/ZimengXiong/slicer-bench  (isolated CI/CD VMs, rotated order, parity-verified)', 31, SOFT)
         t = self.text(W - 90, H - 66, 'Alpaca Engineering', 40, SOFT, 'right')
         self.image(ALPACA, t[0] - 40, H - 68, 54)
         for i, (s, a) in enumerate(self.boxes):
@@ -221,7 +221,7 @@ def seconds(secs):
 
 
 oses = list(SYSTEMS.values())
-EIGHT = [DEV, LOW, PREV, OLD_STABLE, *RIVALS]
+EIGHT = [DEV, LOW, OLD_STABLE, *RIVALS]
 ALL = [*EIGHT, NAMES['SuperSlicer'], NAMES['Mica'], NAMES['Gladius'], NAMES['MacSlice']]
 HOPS = [OLD_STABLE, DEV]
 voron = load('speed-mem-bench', lambda r: SYSTEMS[r['os']])
@@ -235,6 +235,7 @@ show('speed', order, oses, speed, 3)
 show('speed seconds', order, oses, secs, 2)
 c = canvas(oses)
 c.title('Voron 2.4 slicing time', '155 parts on 9 plates, GitHub runners, Pancake 0.6.2-dev = 1×', 'Seconds are the geometric mean per plate, whiskers Q1–Q3')
+c.image(OUT / 'logos' / 'voron24.jpg', 1935, 195, 290)
 grouped(c, order, oses, speed, times, 392, 2556, seconds(secs), span, HOPS, bh=54, room=890, least=128)
 c.save('plates-speed.png')
 
@@ -243,6 +244,7 @@ order = ranked(memory, ALL, oses)
 show('memory', order, oses, memory, 0)
 c = canvas(oses)
 c.title('Voron 2.4 peak memory', 'Plate 7 with 28 parts, median of 4 or 5 GitHub runners')
+c.image(OUT / 'logos' / 'voron24.jpg', 1935, 195, 290)
 grouped(c, order, oses, memory, mib, 330, 2556, hops=HOPS, bh=56, room=960, least=128)
 c.save('plates-memory.png')
 
