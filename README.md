@@ -15,9 +15,9 @@ pancakeslicer runs as a standalone cli with `--force-planar`. orcaslicer, bambu 
 
 ## voron 2.4 plates
 
-<img src="charts/plates-speed.png" width="600" alt="voron 2.4 slicing time">
+<img src="charts/plates-speed.png?v=2" width="600" alt="voron 2.4 slicing time">
 
-<img src="charts/plates-memory.png" width="600" alt="voron 2.4 plate 7 peak memory">
+<img src="charts/plates-memory.png?v=2" width="600" alt="voron 2.4 plate 7 peak memory">
 
 | slicer | lang | linux | macos | windows | plate 7 mib, l / m / w |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -38,7 +38,7 @@ pancakeslicer runs as a standalone cli with `--force-planar`. orcaslicer, bambu 
 
 ## single parts and xl prints
 
-<img src="charts/single-parts-and-xl.png" width="600" alt="single parts and xl plate slicing time">
+<img src="charts/single-parts-and-xl.png?v=2" width="600" alt="single parts and xl plate slicing time">
 
 | slicer | 6-part geo | 3dbenchy | moon crater | 53-part xl | 4x 3dbenchy | xl / 4x benchy mib |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -55,7 +55,7 @@ pancakeslicer runs as a standalone cli with `--force-planar`. orcaslicer, bambu 
 
 peak memory in mib after each ratio.
 
-<img src="charts/situations.png" width="600" alt="everyday print settings slicing time">
+<img src="charts/situations.png?v=2" width="600" alt="everyday print settings slicing time">
 
 | slicer | 0.12 mm layers | tree supports | 4 walls, 40% | arachne walls | classic walls |
 | --- | ---: | ---: | ---: | ---: | ---: |
