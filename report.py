@@ -31,7 +31,7 @@ def read(out):
     )
     meta = []
     rows = []
-    cases = set()
+    done = set()
     for folder in folders:
         m = json.loads((folder / "run.json").read_text())
         if any(prev["run_id"] == m["run_id"] for prev in meta):
@@ -42,10 +42,13 @@ def read(out):
             m[k] != meta[0][k] for k in ("manifest", "engines", "configs", "trials")
         ):
             raise ValueError("inconsistent shards")
-        names = set(m["inputs"]) - {"startup"}
-        if cases.intersection(names):
-            raise ValueError("duplicate cases across shards")
-        cases.update(names)
+        plan = m.get("plan") or {
+            c: range(1, m["trials"] + 1) for c in m["inputs"] if c != "startup"
+        }
+        pairs = {(c, t) for c, ts in plan.items() for t in ts}
+        if done & pairs:
+            raise ValueError("duplicate trials across shards")
+        done |= pairs
         meta.append(m)
         with (folder / "trials.csv").open(encoding="utf8") as f:
             batch = list(csv.DictReader(f))
@@ -53,7 +56,7 @@ def read(out):
         expected = {
             (m["run_id"], case, i, n)
             for case in m["inputs"]
-            for i in range(int(case != "startup"), m["trials"] + 1)
+            for i in plan.get(case, range(m["trials"] + 1))
             for n in m["engines"]
         }
         if found != expected or len(found) != len(batch):
@@ -61,6 +64,8 @@ def read(out):
         rows.extend(batch)
     if not meta:
         raise ValueError("run.json missing")
+    if done != {(c, t) for c, _ in done for t in range(1, meta[0]["trials"] + 1)}:
+        raise ValueError("missing trials")
     if len(meta) > 1:
         write(out / "trials.csv", rows)
     return meta, rows
@@ -158,6 +163,45 @@ def comparisons(samples, cases, names):
     return rows
 
 
+def versus(samples, cases, names, base="dev"):
+    rows = []
+    for name in names:
+        group = []
+        for case in cases:
+            mine, ref = samples[case, name], samples[case, base]
+            if not all(r["valid"] == "True" for r in mine + ref):
+                continue
+            ratio = [
+                float(a["wall_s"]) / float(b["wall_s"])
+                for a, b in zip(mine, ref, strict=True)
+            ]
+            group.append(
+                {
+                    "case": case,
+                    "category": CASES[case]["category"],
+                    "time": st.median(ratio),
+                    "time_q1": quantile(ratio, 0.25),
+                    "time_q3": quantile(ratio, 0.75),
+                    "wall_s": st.median(float(r["wall_s"]) for r in mine),
+                    "rss_mib": st.median(float(r["rss_mib"]) for r in mine),
+                }
+            )
+        keys = ["time", "time_q1", "time_q3", "wall_s", "rss_mib"]
+        totals = [
+            {"case": "", "category": c, "n": len(g)} | {k: geom(g, k) for k in keys}
+            for c in dict.fromkeys(r["category"] for r in group)
+            for g in [[r for r in group if r["category"] == c]]
+        ]
+        overall = {"case": "", "category": "Overall", "n": len(group)} | {
+            k: geom(totals, k) for k in keys
+        }
+        rows.extend(
+            {"slicer": name, "baseline": base, "n": 1} | r
+            for r in [*group, *totals, overall]
+        )
+    return rows
+
+
 def fmt(x, places=2):
     return f"{x:.{places}f}" if x is not None else "—"
 
@@ -227,7 +271,10 @@ def generate(out):
         for r in summarize(data, names, categories, mode)
     ]
     write(out / "summary.csv", summary)
-    write(out / "pairwise.csv", comparisons(samples, cases, names))
+    pairs = comparisons(samples, cases, names)
+    write(out / "pairwise.csv", pairs)
+    relative = versus(samples, cases, names) if "dev" in names else []
+    write(out / "versus-dev.csv", relative)
     invalid = sum(r["valid"] != "True" for r in all_rows)
     unmatched = sum(r["matched"] != "True" and r["valid"] == "True" for r in all_rows)
     loads = [float(r["load1"]) for r in all_rows if r.get("load1")]
@@ -262,7 +309,7 @@ def generate(out):
         lines.extend(
             [
                 "",
-                f"System-wide full memory pressure overlapped {stalls:.1f} s of {elapsed:.1f} s of measurements ({stalls / elapsed:.1%}). This includes other jobs. Treat close results as uncertain.",
+                f"Memory stalls of the benchmark itself covered {stalls:.1f} s of {elapsed:.1f} s of measurements ({stalls / elapsed:.1%}). Treat close results as uncertain.",
             ]
         )
     lines.extend(
@@ -310,6 +357,79 @@ def generate(out):
                 lines.append(
                     f"| {names[r['slicer']]['version']} | {r['n']}/{r['cases']} | {r['categories']} | {fmt(r['speed'])} | {fmt(r['rss_mib'], 1)} | {r['speed_wins']}/{r['speed_losses']}/{r['speed_ties']} | {r['memory_wins']}/{r['memory_losses']}/{r['memory_ties']} |"
                 )
+    if relative:
+        lines.extend(
+            [
+                "",
+                "## Time against PancakeSlicer 0.6.2-dev",
+                "",
+                "Candidate wall time divided by 0.6.2-dev wall time, paired within the same run, case and trial. Below 1 the candidate is faster than 0.6.2-dev.",
+                "",
+                "| Category | " + " | ".join(v["version"] for v in names.values()) + " |",
+                "|---|" + "---:|" * len(names),
+            ]
+        )
+        for cat in [*categories, "Overall"]:
+            cells = [
+                next(
+                    fmt(r["time"])
+                    for r in relative
+                    if (r["slicer"], r["case"], r["category"]) == (n, "", cat)
+                )
+                for n in names
+            ]
+            lines.append(f"| {cat} | " + " | ".join(cells) + " |")
+        faster = [
+            f"{names[r['slicer']]['version']} on {r['case']} ({fmt(r['time'])})"
+            for r in relative
+            if r["case"] and r["time"] < 1
+        ]
+        lines.extend(["", "Faster than 0.6.2-dev: " + (", ".join(faster) or "none") + "."])
+    lines.extend(
+        [
+            "",
+            "## Wins and losses",
+            "",
+            "Cases where the row is faster / slower than the column, all valid pairs.",
+            "",
+            "| | " + " | ".join(names) + " |",
+            "|---|" + "---:|" * len(names),
+        ]
+    )
+    for a in names:
+        cells = [
+            f"{r['speed_wins']}/{r['speed_losses']}" if a != r["baseline"] else "—"
+            for r in pairs
+            if r["candidate"] == a and r["scope"] == "valid"
+        ]
+        lines.append(f"| {names[a]['version']} | " + " | ".join(cells) + " |")
+    lines.extend(
+        [
+            "",
+            "## Parity summary",
+            "",
+            "| Slicer | Valid cases | Cases in parity | Differences by number of cases |",
+            "|---|---:|---:|---|",
+        ]
+    )
+    for n in names:
+        mine = [r for r in all_rows if r["slicer"] == n and r["case"] != "startup"]
+        bad = {r["case"] for r in mine if r["valid"] != "True"}
+        off = {r["case"] for r in mine if r["matched"] != "True"}
+        why = Counter(
+            w
+            for _, w in {
+                (r["case"], w)
+                for r in mine
+                for w in r["differences"].split(" | ")
+                if w
+            }
+        )
+        lines.append(
+            f"| {names[n]['version']} | {len(cases) - len(bad)}/{len(cases)} | {len(cases) - len(off)}/{len(cases)} | "
+            + (", ".join(f"{w} {k}" for w, k in why.most_common()) or "none")
+            + " |"
+        )
     lines.extend(
         [
             "",

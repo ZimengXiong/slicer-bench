@@ -1,0 +1,12 @@
+[
+  ["gearbox", "propeller_normal"],
+  ["tycho", "propeller_tree", "cube"],
+  ["arm_tree:1", "pillars", "bin", "clamshell"],
+  ["arm_tree:2", "mini", "hinge", "clip"],
+  ["arm_tree:3", "tray", "small"],
+  ["planetary", "vesta", "drive", "functional"],
+  ["medium", "grid", "benchy", "fine", "stand"],
+  ["large:1", "arm_normal:1", "draft"],
+  ["large:2", "arm_normal:2", "arachne", "grill"],
+  ["large:3", "arm_normal:3", "classic", "pi"]
+]

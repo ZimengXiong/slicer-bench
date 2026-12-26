@@ -20,7 +20,16 @@ def main():
     )
     parser.add_argument("--out", type=Path, default=Path("results"))
     parser.add_argument(
-        "--cases", nargs="+", choices=corpus.CASES, default=list(corpus.CASES)
+        "--cases",
+        nargs="+",
+        default=list(corpus.CASES),
+        help="case names, or name:1,2 for selected trials of a case",
+    )
+    parser.add_argument(
+        "--shard",
+        type=int,
+        choices=range(1, len(corpus.SHARDS) + 1),
+        help="use the cases of one shard in corpus/shards.json",
     )
     parser.add_argument(
         "--slicers", nargs="+", choices=slicers.VERSIONS, default=list(slicers.VERSIONS)
@@ -28,15 +37,18 @@ def main():
     parser.add_argument("--trials", type=int, default=3)
     args = parser.parse_args()
     out = args.out.resolve()
+    plan = corpus.plan(
+        corpus.SHARDS[args.shard - 1] if args.shard else args.cases, args.trials
+    )
     if args.action == "fetch":
-        corpus.fetch(args.cases)
+        corpus.fetch(plan)
         if args.install:
             script = "windows.sh" if os.name == "nt" else "setup.sh"
             subprocess.run(["bash", script], cwd=corpus.ROOT, check=True)
     elif args.action == "run":
         import measure
 
-        measure.run(out, args.cases, args.slicers, args.trials)
+        measure.run(out, plan, args.slicers, args.trials)
     elif args.action == "verify":
         import parity
 

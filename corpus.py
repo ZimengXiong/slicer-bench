@@ -11,6 +11,7 @@ WORK = ROOT / "work"
 MANIFEST = json.loads((ROOT / "corpus/manifest.json").read_text())
 MODELS = MANIFEST["models"]
 CASES = MANIFEST["cases"]
+SHARDS = json.loads((ROOT / "corpus/shards.json").read_text())
 INPUTS = WORK / "inputs"
 PINNED = {
     name: sha
@@ -20,6 +21,20 @@ PINNED = {
     )
 }
 FACE = struct.Struct("<12x9f2x")
+
+
+def plan(items, trials):
+    result = {}
+    for item in items:
+        name, _, chosen = item.partition(":")
+        if name not in CASES:
+            raise ValueError(f"unknown case {name}")
+        picked = [int(t) for t in chosen.split(",")] if chosen else range(1, trials + 1)
+        taken = result.setdefault(name, [])
+        if set(taken) & set(picked) or not set(picked) <= set(range(1, trials + 1)):
+            raise ValueError(f"repeated or unknown trial in {item}")
+        taken.extend(picked)
+    return result
 
 
 def digest(path):

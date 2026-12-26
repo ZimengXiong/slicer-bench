@@ -291,7 +291,7 @@ def verify(out):
     tasks = [
         (case, t)
         for case in meta["inputs"]
-        for t in range(int(case != "startup"), meta["trials"] + 1)
+        for t in meta["plan"].get(case, range(meta["trials"] + 1))
     ]
     rows = []
     with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:

@@ -53,21 +53,25 @@ def invoke(args, log, env, timeout=240):
 
 
 def pressure():
-    path = Path("/proc/pressure/memory")
+    group = Path("/proc/self/cgroup")
+    if not group.exists():
+        return 0
+    path = Path(
+        "/sys/fs/cgroup" + group.read_text().strip().split("::")[-1], "memory.pressure"
+    )
     if path.exists():
         return int(path.read_text().splitlines()[1].split("total=")[1])
     return 0
 
 
-def run(out, names, engines, trials):
+def run(out, plan, engines, trials):
     if (
         "orca" not in engines
         or trials < 3
         or len(set(engines)) != len(engines)
-        or len(set(names)) != len(names)
     ):
         raise ValueError(
-            "Require unique cases and slicers including orca, and at least three trials"
+            "Require unique slicers including orca, and at least three trials"
         )
     for name in engines:
         if not slicers.program(name).is_file():
@@ -97,7 +101,7 @@ def run(out, names, engines, trials):
         )
     if test["code"] or not 298 <= test["peak_rss_kib"] / 1024 <= 370:
         raise RuntimeError(test)
-    cases = ["startup", *names]
+    cases = ["startup", *plan]
     inputs = {}
     for case in cases:
         info = json.loads((INPUTS / (case + ".json")).read_text())
@@ -125,6 +129,7 @@ def run(out, names, engines, trials):
         "cpu": cpu,
         "threads": os.cpu_count(),
         "trials": trials,
+        "plan": plan,
         "canary": test,
         "inputs": inputs,
         "engines": {
@@ -136,10 +141,12 @@ def run(out, names, engines, trials):
     }
     (out / "run.json").write_text(json.dumps(meta, indent=2))
     print("RSS canary", test, flush=True)
-    for i, case in enumerate(cases):
+    order = ["startup", *CASES]
+    for case in cases:
+        i = order.index(case)
         profile = CASES.get(case, {}).get("profile", "standard")
         folder = profiles.build(profile)
-        for trial in range(0 if i == 0 else 1, trials + 1):
+        for trial in plan.get(case, range(trials + 1)):
             offset = (i + trial * max(1, len(engines) // 3)) % len(engines)
             for position, name in enumerate(engines[offset:] + engines[:offset]):
                 dest = out / case / str(trial) / name

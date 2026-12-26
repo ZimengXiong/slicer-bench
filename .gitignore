@@ -1,3 +1,4 @@
 work/
-results/
+results*/
+ci-artifacts/
 __pycache__/
