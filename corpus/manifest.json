@@ -1,0 +1,545 @@
+{
+  "models": {
+    "mini": {
+      "title": "Prusa MINI Z bottom",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/prusa3d/Original-Prusa-MINI/853bc30c4b10190f1d669ed6d0a567e333c28f21/STL/MINI-z-bottom.stl",
+      "sha256": "6bda55a583838f1858b3efcc63b2939b8af9f6c660848700d81a7ffab5a30ec5",
+      "turn": "z+"
+    },
+    "tycho": {
+      "title": "Moon, Tycho crater",
+      "license": "NASA media, free and without copyright (README)",
+      "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/11ebb4ee043715aefbba6aeec8a61746fad67fa7/3D%20Printing/Moon%20-%20Tycho/Moon%20-%20Tycho.stl",
+      "sha256": "2d8b69f5d0ddc6b4c020da465744a4c1b91d177953ea419c68ae46408accbdf0",
+      "turn": "z+"
+    },
+    "grid": {
+      "title": "Gridfinity weighted baseplate",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/ostat/gridfinity_extended_openscad/94d5a3e2d39e0b90894c042a255fc487cfcc9197/Renders/weighted_baseplate.stl",
+      "sha256": "cac783742ef992cfb88d23e352f0cf6f8bfee28f6078e145af064eeb341a99b4",
+      "turn": "z+"
+    },
+    "arm": {
+      "title": "SO-101 follower arm plate",
+      "license": "Apache-2.0",
+      "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/141aea7bcac2744d92998e30268c413202a56f96/STL/SO101/Follower/Prusa_Follower_SO101.stl",
+      "sha256": "e1604c622f0d48d7e83e939b3ca7d7b199057da1b99b8a1d76ba43bbfb93363d",
+      "turn": "z+"
+    },
+    "gearbox": {
+      "title": "NEMA 23 gearbox body",
+      "license": "MIT",
+      "url": "https://raw.githubusercontent.com/kshitij9292/Nema23_planetary_gearbox_25-1-/186f3e8d94cdf31b072d26dc5f3d3876c3040186/Body.stl",
+      "sha256": "0989a90e79d22ad323bf976c0a4569318da3bae6bd208598f738ad5ae98a018a",
+      "turn": "x-"
+    },
+    "pi": {
+      "title": "Raspberry Pi 4 case",
+      "license": "MIT",
+      "url": "https://raw.githubusercontent.com/canalBrincandoComIdeias/Q1125/d3f7d98ab86690d98f1272176472c901325e9392/Q1125-Github/K.118%20-%20Case%20montTUDO%20para%20Raspberry%20Pi%204.stl",
+      "sha256": "667fba333540330d8e47fa40c066694066179076d0c1a3c089b1228aff7f17ca",
+      "turn": "z+"
+    },
+    "benchy": {
+      "title": "3DBenchy",
+      "license": "CC0 (3dbenchy.com/license)",
+      "url": "https://raw.githubusercontent.com/CreativeTools/3DBenchy/b542785f9642ab39db8a778a0ccc934b3ebd829a/Single-part/3DBenchy.stl",
+      "sha256": "6ab57f1c3f8e86bc3cbd302c6fa6270acf06277c6335454e922419c25d42e97e",
+      "turn": "z+"
+    },
+    "cube": {
+      "title": "Voron_Design_Cube_v7",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Test_Prints/Voron_Design_Cube_v7.stl",
+      "turn": "z+",
+      "sha256": "e30c299b773bd1e1134c40edda44683ed7d35c6d12c7e9470891d94d354729ab"
+    },
+    "clip": {
+      "title": "pcb_din_clip_x3",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Electronics_Bay/pcb_din_clip_x3.stl",
+      "turn": "z+",
+      "sha256": "3bb12cf2e3705f7bb28d6093563b9fb6b748a401fa261012c047fdd47ed3eec6"
+    },
+    "drive": {
+      "title": "z_drive_main_a_x2",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Z_Drive/z_drive_main_a_x2.stl",
+      "turn": "z+",
+      "sha256": "c1b5685978063ce27462491725ae855fcdd0496ca84feed04bf78efe7b018e86"
+    },
+    "grill": {
+      "title": "[a]_fan_grill_a_x2",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Skirts/%5Ba%5D_fan_grill_a_x2.stl",
+      "turn": "z+",
+      "sha256": "bc4e31c697a0dd8f8c733fe8abe09319a1a3385276294b0095cf760cae4fc895"
+    },
+    "idler": {
+      "title": "front_idler_left_lower",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Gantry/Front_Idlers/front_idler_left_lower.stl",
+      "turn": "z+",
+      "sha256": "b93a703165cfd937fd6dd9613d149247e68cd581f39632b20801ed7e46433b73"
+    },
+    "clamp": {
+      "title": "[a]_z_belt_clip_lower_x4",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Gantry/%5Ba%5D_z_belt_clip_lower_x4.stl",
+      "turn": "z+",
+      "sha256": "4651871272d5e30c42caebd62123496b9bcb849ef5afb245b197ee88376b7f0a"
+    },
+    "latch": {
+      "title": "latch_x2",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Panel_Mounting/Front_Doors/latch_x2.stl",
+      "turn": "z+",
+      "sha256": "211802b057d874bffb98ecab6f27c5ea6aa1a8a5e0b0309bdd7d844af16012ff"
+    },
+    "tensioner": {
+      "title": "[a]_tensioner_left",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Gantry/Front_Idlers/%5Ba%5D_tensioner_left.stl",
+      "turn": "z+",
+      "sha256": "f53a0a34f546bfa08ed8c3ff2f2b04694c556cd35cc703dce9c51f3241dac6db"
+    },
+    "thread": {
+      "title": "Thread_Test_1_x1_Rev1",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Test_Prints/Thread_Test_1_x1_Rev1.STL",
+      "turn": "z+",
+      "sha256": "6fab670e9159e25cc4bd196b4b4b992e316799dd64f5349c4038372c3d2d3361"
+    },
+    "hinge_pin": {
+      "title": "[a]_mini12864_case_hinge",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Skirts/%5Ba%5D_mini12864_case_hinge.stl",
+      "turn": "z+",
+      "sha256": "c43079bea8780de5bc9c735120c8020998653741df5a66823e61778f12e708e3"
+    },
+    "guard": {
+      "title": "[a]_belt_guard_a_x2",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/VoronDesign/Voron-2/7b32e405f0719881cca782500c822e01e3b16bf2/STLs/Skirts/%5Ba%5D_belt_guard_a_x2.stl",
+      "turn": "z+",
+      "sha256": "4a0bb85b83251fd1fecd600549323b02d68caf904d28d0d18634c9bf3c8e6add"
+    },
+    "stand": {
+      "title": "cellPhoneStandBase",
+      "license": "CC-BY-4.0",
+      "url": "https://raw.githubusercontent.com/drgerg/3D-Print-Phone-Stand/033f813d0dc6eebdc3e40174212872e769a48c2f/SKP_STL/cellPhoneStandBase.stl",
+      "turn": "z+",
+      "sha256": "3fe6a78c2c511207418820f51048ae0afba409e9218799ff90bfda524dd209fc",
+      "credit": "drgerg"
+    },
+    "hinge": {
+      "title": "hinge_full",
+      "license": "CC-BY-4.0",
+      "url": "https://raw.githubusercontent.com/pzfreo/pip-hinge/8ca3596fb4f2acb05e414178692f94e51ecaa649/examples/hinge_full.stl",
+      "turn": "z+",
+      "sha256": "0ae0f25cb4ce31dded52d6c9f658ac0a48d9ec5ca917d4ee788071a1a72f2a51",
+      "credit": "pzfreo, based on r0berts https://www.printables.com/model/1395662"
+    },
+    "clamshell": {
+      "title": "conical_clamshell_small",
+      "license": "CC-BY-4.0",
+      "url": "https://raw.githubusercontent.com/pzfreo/pip-hinge/8ca3596fb4f2acb05e414178692f94e51ecaa649/examples/test_prints/conical_clamshell_small.stl",
+      "turn": "z+",
+      "sha256": "3687f2471ed4ac6020bc61f3356807641dead7ba31b6e1888efb526bf6820ef0",
+      "credit": "pzfreo, based on r0berts https://www.printables.com/model/1395662"
+    },
+    "planetary": {
+      "title": "planetary_gear_core_5-2S15",
+      "license": "MIT",
+      "url": "https://raw.githubusercontent.com/gearfinity/gearfinity/2260c4d942eb7b3cd6f0c6983743c6e998cd9499/_all_parts/planetary_gear_core_5-2S15.STL",
+      "turn": "z+",
+      "sha256": "067e83846cedda402d9340f8b39010b8e45347a5ce537cd34107b4a81ff04cb5"
+    },
+    "cage": {
+      "title": "fan_cage-1",
+      "license": "MIT",
+      "url": "https://raw.githubusercontent.com/gearfinity/gearfinity/2260c4d942eb7b3cd6f0c6983743c6e998cd9499/_all_parts/fan_cage-1.STL",
+      "turn": "z+",
+      "sha256": "8b005a7c8dfbad0e2cd41575ac6fc8ac5a7403f9eaaa97591a62e84d83a7e983"
+    },
+    "propeller": {
+      "title": "fan_prop_5C-1",
+      "license": "MIT",
+      "url": "https://raw.githubusercontent.com/gearfinity/gearfinity/2260c4d942eb7b3cd6f0c6983743c6e998cd9499/_all_parts/fan_prop_5C-1.STL",
+      "turn": "z+",
+      "sha256": "60e7e41fcbf50150c84140871103a21393ed8f2b555e0e44acda7583862f48f6"
+    },
+    "bin": {
+      "title": "divided_cup_2x1x3x5",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/ostat/gridfinity_extended_openscad/94d5a3e2d39e0b90894c042a255fc487cfcc9197/Renders/divided_cup_2x1x3x5.stl",
+      "turn": "z+",
+      "sha256": "c8e475faca016c5d4fefabdf37b42ee6c0fb1dda87976f8d2a9a451505e7a7ad"
+    },
+    "tray": {
+      "title": "gridfinity_tray",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/ostat/gridfinity_extended_openscad/94d5a3e2d39e0b90894c042a255fc487cfcc9197/Renders/gridfinity_tray.stl",
+      "turn": "z+",
+      "sha256": "7db326fc627f928fd77e87403580565b6b6d552ce0077f5232e26668dbb9b268"
+    },
+    "sockets": {
+      "title": "socket_holder_metric",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/ostat/gridfinity_extended_openscad/94d5a3e2d39e0b90894c042a255fc487cfcc9197/Renders/socket_holder_metric.stl",
+      "turn": "z+",
+      "sha256": "cb1b3766b9570c36612565aa5dd5811b0529caadce5822fb2b54946d544162c7"
+    },
+    "knight": {
+      "title": "knight",
+      "license": "GPL-3.0",
+      "url": "https://raw.githubusercontent.com/ostat/gridfinity_extended_openscad/94d5a3e2d39e0b90894c042a255fc487cfcc9197/Renders/chess/knight.stl",
+      "turn": "z+",
+      "sha256": "42c11abdd0e99a8f499e78ac6c7e79cddbf696006ee3536a9d9a5259787b1629"
+    },
+    "vesta": {
+      "title": "Asteroid 4 Vesta (A)",
+      "license": "NASA media",
+      "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/11ebb4ee043715aefbba6aeec8a61746fad67fa7/3D%20Printing/Asteroid%204%20Vesta%20%28A%29/Asteroid%204%20Vesta%20%28A%29.stl",
+      "turn": "z+",
+      "sha256": "a20fbfc9378398fd157ad0421ceead4dff277f5d545aa7c86d7e14eaa160fe46"
+    },
+    "pillars": {
+      "title": "Pillars of Creation (mini)",
+      "license": "NASA media",
+      "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/11ebb4ee043715aefbba6aeec8a61746fad67fa7/3D%20Printing/Pillars%20of%20Creation/Pillars%20of%20Creation%20%28mini%29.stl",
+      "turn": "z+",
+      "sha256": "e5ddb4d3203ab3bcd0942690c89caaa8f39921f516a4ecae3dcf457f43ec81bb"
+    }
+  },
+  "cases": {
+    "benchy": {
+      "category": "Everyday",
+      "parts": [
+        "benchy"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "cube": {
+      "category": "Everyday",
+      "parts": [
+        "cube"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "clip": {
+      "category": "Everyday",
+      "parts": [
+        "clip"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "stand": {
+      "category": "Everyday",
+      "parts": [
+        "stand"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "pi": {
+      "category": "Mechanical",
+      "parts": [
+        "pi"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "drive": {
+      "category": "Mechanical",
+      "parts": [
+        "drive"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "mini": {
+      "category": "Mechanical",
+      "parts": [
+        "mini"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "gearbox": {
+      "category": "Mechanical",
+      "parts": [
+        "gearbox"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "grid": {
+      "category": "Organizers",
+      "parts": [
+        "grid"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "bin": {
+      "category": "Organizers",
+      "parts": [
+        "bin"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "tray": {
+      "category": "Organizers",
+      "parts": [
+        "tray"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "grill": {
+      "category": "Organizers",
+      "parts": [
+        "grill"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "hinge": {
+      "category": "Mechanisms",
+      "parts": [
+        "hinge"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "planetary": {
+      "category": "Mechanisms",
+      "parts": [
+        "planetary"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "clamshell": {
+      "category": "Mechanisms",
+      "parts": [
+        "clamshell"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "tycho": {
+      "category": "Terrain and sculpture",
+      "parts": [
+        "tycho"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 0.5
+    },
+    "pillars": {
+      "category": "Terrain and sculpture",
+      "parts": [
+        "pillars"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 1
+    },
+    "vesta": {
+      "category": "Terrain and sculpture",
+      "parts": [
+        "vesta"
+      ],
+      "columns": 1,
+      "profile": "standard",
+      "scale": 0.2
+    },
+    "small": {
+      "category": "Production plates",
+      "parts": [
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard"
+      ],
+      "columns": 3,
+      "profile": "standard",
+      "scale": 1
+    },
+    "medium": {
+      "category": "Production plates",
+      "parts": [
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin",
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin",
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin"
+      ],
+      "columns": 6,
+      "profile": "standard",
+      "scale": 1
+    },
+    "large": {
+      "category": "Production plates",
+      "parts": [
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin",
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin",
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin",
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin",
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin",
+        "idler",
+        "clamp",
+        "latch",
+        "tensioner",
+        "guard",
+        "hinge_pin"
+      ],
+      "columns": 6,
+      "profile": "standard",
+      "scale": 1
+    },
+    "propeller_tree": {
+      "category": "Overhangs",
+      "parts": [
+        "propeller"
+      ],
+      "columns": 1,
+      "profile": "tree",
+      "scale": 1
+    },
+    "propeller_normal": {
+      "category": "Overhangs",
+      "parts": [
+        "propeller"
+      ],
+      "columns": 1,
+      "profile": "normal",
+      "scale": 1
+    },
+    "arm_tree": {
+      "category": "Overhangs",
+      "parts": [
+        "arm"
+      ],
+      "columns": 1,
+      "profile": "tree",
+      "scale": 1
+    },
+    "arm_normal": {
+      "category": "Overhangs",
+      "parts": [
+        "arm"
+      ],
+      "columns": 1,
+      "profile": "normal",
+      "scale": 1
+    },
+    "fine": {
+      "category": "Regimes",
+      "parts": [
+        "knight"
+      ],
+      "columns": 1,
+      "profile": "fine",
+      "scale": 1
+    },
+    "draft": {
+      "category": "Regimes",
+      "parts": [
+        "cage"
+      ],
+      "columns": 1,
+      "profile": "draft",
+      "scale": 1
+    },
+    "functional": {
+      "category": "Regimes",
+      "parts": [
+        "thread"
+      ],
+      "columns": 1,
+      "profile": "functional",
+      "scale": 1
+    },
+    "classic": {
+      "category": "Regimes",
+      "parts": [
+        "sockets"
+      ],
+      "columns": 1,
+      "profile": "classic",
+      "scale": 1
+    },
+    "arachne": {
+      "category": "Regimes",
+      "parts": [
+        "sockets"
+      ],
+      "columns": 1,
+      "profile": "arachne",
+      "scale": 1
+    }
+  }
+}
