@@ -1,8 +1,9 @@
-# slicer benchmark
+# slicerBench
+while building pancakeslicer, i needed a way to compare pancake against itself to measure any improvements and optimizations we made, so came slicerbench. of course, we can use it to compare different slicers as well.
 
-slicing speed and peak memory for 11 slicer builds on public github actions runners across linux, macos, and windows. all models are public and settings are matched. i work on pancakeslicer.
+all benchmarks are designed to run quickly on github actions runners across linux, macos, and windows. all models are public and settings are matched as best as possible.
 
-times are relative to pancakeslicer 0.6.2-dev on the same vm, lower is faster. memory is peak rss in mib. details, versions, configs, and parity checks are in [methodology](METHODOLOGY.md) and [results/](results).
+times are measured relative to pancakeslicer 0.6.2-dev on the same vm, lower is faster.
 
 | suite | run | scope |
 | --- | --- | --- |
@@ -11,9 +12,23 @@ times are relative to pancakeslicer 0.6.2-dev on the same vm, lower is faster. m
 | xl-stress-bench | [51887904228](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887904228) | 53-part xl plate and 4x 3dbenchy, linux |
 | situations-bench | [51887902005](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887902005) | 5 print settings, linux |
 
-pancakeslicer runs as a standalone cli with `--force-planar`. orcaslicer, bambu studio, prusaslicer, and superslicer launch full desktop binaries in cli mode. on linux, slicing the smallest part takes 0.39 s in orca, 0.51 s in bambu, and 0.57 s in prusa vs 0.21 s in pancakeslicer 0.6.2-dev, so desktop startup overhead is under 0.5 s. 0.6.1-dev and 0.6.2-dev are dev builds; 0.5.15 and the others are releases.
+please note: 
+- pancakeslicer runs as a standalone cli, while orca/bambu/prusa/superslicer all launch full desktop binaries in cli mode
+- this results in <0.4s of startup overhead
+  - (on linux, slicing the smallest part takes 0.39 s in orca, 0.51 s in bambu, and 0.57 s in prusa vs 0.21 s in pancakeslicer 0.6.2-dev, so we can reasonably assume startup overhead is no greater than 0.4s).
+- pancakeslicer 0.6.1-dev and 0.6.2-dev are dev builds; 0.5.15 and the others are releases.
+- i develop pancakeslicer, but i pinky promise this bench is not biased towards any slicer in particular
+- github actions runners can assign different CPUs, so to get comparable results, we run all slicers on the same VM and compare relative speedup/slowdown compared to pancakeslicer 0.6.2-dev. this is why we prefer to give comparisons as relative multipliers instead of seconds (unless the entire benchmark happens on one runner). please DO NOT compare results between runners or architectures as physical CPUs may differ.
+- if you want to run this benchmark yourself, i recommend you do so locally on dedicated and consistent CCDXs (e.g. for my 9950X, i locked down CCD1 exclusively for benchmarking for the most consistent results). the only reason i am doing this on github actions is for transparency of my results (and maybe to integrate it into CI in the future?)
+- if you want to read the detailed methodology, it is at [METHODOLOGY.md](METHODOLOGY.md). sorry i am too tired to write it specifically enough, so I had Gemini 4 Neon write it, its a bit sloppy but i would rather it be sloppy and detailed than not sloppy but not informative
+- all results from pancakeslicer are proven by pancakeprover (soon to be released) to be both faithful representations of the source mesh, as well as similar enough to orcaslicer. i.e. the two proof modes are:
+  - prove gcode against mesh (easy to explain)
+  - prove against another slicer, i.e. if we trust that X slicer's gcode to be correct, then we can prove that Y slicer's gcode is correct.
+- all speedups and improvements are results of algorithimic optimizations, we are not taking shortcuts on quality (e.g. decimating meshes before slicing)
 
 ## voron 2.4 plates
+
+we slice all 155 parts for a voron 2.4 spread across 9 plates (a common, real world scenario)
 
 <img src="charts/plates-speed.png?v=2" width="600" alt="voron 2.4 slicing time">
 
@@ -37,6 +52,8 @@ pancakeslicer runs as a standalone cli with `--force-planar`. orcaslicer, bambu 
 0.6.1-dev is faster than 0.6.2-dev on linux and macos and uses less memory on every plate and os. curaengine uses less memory than 0.6.2-dev on all windows plates and 7 of 9 macos plates.
 
 ## single parts and xl prints
+
+we slice common models and a stress test (maxed out Prusa XL plate)
 
 <img src="charts/single-parts-and-xl.png?v=2" width="600" alt="single parts and xl plate slicing time">
 
@@ -67,16 +84,3 @@ peak memory in mib after each ratio.
 | pancakeslicer 0.5.15 | 2.42x, 3,348 | 2.06x, 1,378 | 1.81x, 1,061 | 2.37x, 351 | 2.04x, 341 |
 | bambu studio 02.09.02.65 | 3.42x, 2,997 | 3.33x, 1,524 | 2.35x, 1,095 | 3.43x, 370 | 1.83x, 344 |
 | prusaslicer 2.9.8 | 4.14x, 3,135 | 2.33x, 1,059 | 2.26x, 1,346 | 3.81x, 373 | 2.17x, 355 |
-
-## caveats
-
-all 2,051 slices passed size, missing-part, filament, width, speed, and acceleration checks; exceptions are listed in [methodology](METHODOLOGY.md#checks). pancakeslicer 0.6.2-dev rounds inner-wall corners by ~0.02 mm and gyroid corners by <0.03 mm on flat prints, cutting estimated print time 5 to 9% and adding 33 to 57% more moves, while outer walls match orcaslicer 100.0%. seams are set to `back`.
-
-## reproduce
-
-fork the repo and run any workflow under actions, or re-render charts from [results/](results):
-
-```bash
-pip install matplotlib numpy pillow
-python3 charts/render.py
-```
