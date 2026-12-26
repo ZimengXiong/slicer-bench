@@ -87,7 +87,7 @@ def metadata(path, settings):
         if k in reported and not same(v, reported[k])
     }
     source = re.findall(
-        r"^; ?(?:generated (?:by|with)|pancakeslicer_build =)[^\r\n]+",
+        r"^; ?(?:generated (?:by|with)|BambuStudio |pancakeslicer_build =)[^\r\n]+",
         head.decode(errors="replace"),
         re.MULTILINE | re.IGNORECASE,
     )
