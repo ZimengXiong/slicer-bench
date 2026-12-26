@@ -1,7 +1,6 @@
 import json
 import platform
 from functools import cache
-from pathlib import Path
 
 from corpus import WORK
 

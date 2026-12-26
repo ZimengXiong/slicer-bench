@@ -82,10 +82,8 @@ def pack(name, case):
         hi = [-float("inf")] * 3
         for v in vertices(key, case["scale"]):
             for d in range(3):
-                if v[d] < lo[d]:
-                    lo[d] = v[d]
-                if v[d] > hi[d]:
-                    hi[d] = v[d]
+                lo[d] = min(lo[d], v[d])
+                hi[d] = max(hi[d], v[d])
         width, depth, height = (b - a for a, b in zip(lo, hi))
         if width > 350 / cols - 4 or depth > 350 / rows - 4 or not 0 < height <= 350:
             raise ValueError(key)

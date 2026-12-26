@@ -11,7 +11,7 @@ from threading import Timer
 
 import profiles
 import slicers
-from corpus import CASES, ROOT, WORK, INPUTS, digest
+from corpus import CASES, INPUTS, ROOT, WORK, digest
 
 
 def invoke(args, log, env, timeout=240):
