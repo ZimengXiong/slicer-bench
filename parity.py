@@ -1,5 +1,6 @@
 import csv
 import json
+import math
 import os
 import re
 import shutil
@@ -101,7 +102,18 @@ def metadata(path, settings):
             b"CONFIG_BLOCK_END",
         ]
     )
+    length = re.search(
+        r"^; *(?:total filament length|filament used) *(?:\[mm\])? *[=:] *([\d.]+)(m?)",
+        text,
+        re.I | re.M,
+    )
+    reported_volume = (
+        float(length[1]) * (1000 if length[2] else 1) * math.pi * 0.875**2
+        if length
+        else 0
+    )
     return dict(
+        reported_mm3=reported_volume,
         header=" / ".join(source),
         changed=json.dumps(changed, sort_keys=True),
         unreported=" ".join(sorted(settings.keys() - reported.keys())),
@@ -138,6 +150,8 @@ def assess(row, ref, info):
         fatal.append("format or motion")
     if row["moves"] < 10 or row["filament_mm3"] <= 0 or not row["outer_mm"]:
         fatal.append("empty extrusion")
+    if abs(row["reported_mm3"] - row["total_mm3"]) > max(0.2, 0.01 * row["total_mm3"]):
+        fatal.append("reported filament")
     if row["parts"] != len(info["boxes"]) or row["outside"]:
         fatal.append("part coverage")
     if (

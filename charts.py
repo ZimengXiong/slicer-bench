@@ -146,3 +146,47 @@ def draw(out):
         fontsize=11,
     )
     save(fig, "wins-losses")
+    with (out / "pairwise.csv").open() as f:
+        pairs = {
+            (r["candidate"], r["baseline"]): r
+            for r in csv.DictReader(f)
+            if r["scope"] == "valid"
+        }
+    fig, ax = plt.subplots(
+        figsize=(max(8, len(labels) + 1), max(5, len(labels) * 0.75 + 2)),
+        layout="constrained",
+    )
+    delta = []
+    for a in engines:
+        line = []
+        for b in engines:
+            row = pairs[a, b]
+            line.append(
+                (int(row["speed_wins"]) - int(row["speed_losses"]))
+                / max(1, int(row["n"]))
+            )
+        delta.append(line)
+    ax.imshow(delta, aspect="auto", vmin=-1, vmax=1, cmap="RdBu", interpolation="none")
+    for y, a in enumerate(engines):
+        for x, b in enumerate(engines):
+            r = pairs[a, b]
+            label = f"{r['speed_wins']} / {r['speed_losses']}" if a != b else "—"
+            if int(r["n"]) < len(cases):
+                label += "*"
+            ax.text(
+                x,
+                y,
+                label,
+                ha="center",
+                va="center",
+                color="white" if abs(delta[y][x]) > 0.58 else "black",
+            )
+    ax.set_yticks(range(len(labels)), labels)
+    ax.set_xticks(range(len(labels)), labels, rotation=30, ha="right")
+    ax.set_title(
+        f"Row wins / losses against column, including parity differences ({len(cases)} cases)",
+        pad=12,
+    )
+    if any(int(r["n"]) < len(cases) for r in pairs.values()):
+        ax.set_xlabel("* Missing or invalid pairs excluded")
+    save(fig, "pairwise")

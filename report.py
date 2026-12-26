@@ -93,10 +93,65 @@ def summarize(data, names, categories, mode):
                 row[metric + "_wins"] = sum(r[key] > 1 for r in valid)
                 row[metric + "_losses"] = sum(r[key] < 1 for r in valid)
                 row[metric + "_ties"] = sum(r[key] == 1 for r in valid)
+                for outcome in ("wins", "losses"):
+                    row[metric + "_" + outcome + "_pct"] = (
+                        100 * row[metric + "_" + outcome] / len(valid)
+                        if valid
+                        else None
+                    )
             if cat != "Overall" and valid:
                 totals.append(row)
             summary.append(row)
     return summary
+
+
+def comparisons(samples, cases, names):
+    rows = []
+    for candidate in names:
+        for baseline in names:
+            ratios = []
+            for case in cases:
+                a, b = samples[case, candidate], samples[case, baseline]
+                if not all(r["valid"] == "True" for r in a + b):
+                    continue
+                ratios.append(
+                    dict(
+                        category=CASES[case]["category"],
+                        matched=all(
+                            r["matched"] == "True"
+                            for r in a + b + samples[case, "orca"]
+                        ),
+                        speed=st.median(
+                            float(y["wall_s"]) / float(x["wall_s"])
+                            for x, y in zip(a, b, strict=True)
+                        ),
+                        ram_ratio=st.median(
+                            float(y["rss_mib"]) / float(x["rss_mib"])
+                            for x, y in zip(a, b, strict=True)
+                        ),
+                    )
+                )
+            for mode in ("valid", "matched"):
+                subset = [r for r in ratios if mode == "valid" or r["matched"]]
+                cats = sorted({r["category"] for r in subset})
+                row = dict(
+                    candidate=candidate,
+                    baseline=baseline,
+                    scope=mode,
+                    n=len(subset),
+                    cases=len(cases),
+                    categories=len(cats),
+                )
+                for k in ("speed", "ram_ratio"):
+                    means = [
+                        geom([r for r in subset if r["category"] == c], k) for c in cats
+                    ]
+                    row[k] = st.geometric_mean(means) if means else None
+                    row[k + "_wins"] = sum(r[k] > 1 for r in subset)
+                    row[k + "_losses"] = sum(r[k] < 1 for r in subset)
+                    row[k + "_ties"] = sum(r[k] == 1 for r in subset)
+                rows.append(row)
+    return rows
 
 
 def fmt(x, places=2):
@@ -168,22 +223,29 @@ def generate(out):
         for r in summarize(data, names, categories, mode)
     ]
     write(out / "summary.csv", summary)
+    write(out / "pairwise.csv", comparisons(samples, cases, names))
     invalid = sum(r["valid"] != "True" for r in all_rows)
     unmatched = sum(r["matched"] != "True" and r["valid"] == "True" for r in all_rows)
     loads = [float(r["load1"]) for r in all_rows if r.get("load1")]
     stalls = sum(float(r.get("stall_s") or 0) for r in all_rows)
     elapsed = sum(float(r.get("wall_s") or 0) for r in all_rows)
+    measurement_rows = [r for r in all_rows if r["case"] != "startup"]
+    measured_matches = sum(r["matched"] == "True" for r in measurement_rows)
+    common = [c for c in cases if all(r["matched"] for r in data if r["case"] == c)]
+    low = min(m["canary"]["peak_rss_kib"] for m in meta) / 1024
+    high = max(m["canary"]["peak_rss_kib"] for m in meta) / 1024
+    canary = f"{low:.1f}" if len(meta) == 1 else f"{low:.1f}–{high:.1f}"
     lines = [
         "# Slicer benchmark",
         "",
         f"{len(cases)} cases across {len(categories)} categories, {len(names)} slicer modes and {main['trials']} measured trials per case. "
         f"Verification covered {len(all_rows)} invocations including startup and warmups. {invalid} invalid, {unmatched} valid with parity differences.",
         "",
-        f"{main['platform']} on {len(meta)} runner(s). "
+        f"{main['platform']} on {len(meta)} {'runner' if len(meta) == 1 else 'runners'}. "
         + ", ".join(sorted({m["cpu"] for m in meta}))
         + ".",
         "",
-        f"300 MiB canary peaks including the interpreter ranged from {min(m['canary']['peak_rss_kib'] for m in meta) / 1024:.1f} to {max(m['canary']['peak_rss_kib'] for m in meta) / 1024:.1f} MiB.",
+        f"Peak RSS for the 300 MiB canary including interpreter overhead was {canary} MiB.",
     ]
     if loads:
         lines.extend(
@@ -202,13 +264,15 @@ def generate(out):
     lines.extend(
         [
             "",
+            f"Of {len(measurement_rows)} scored invocations, {measured_matches} passed parity. {len(common)} of {len(cases)} cases passed for every slicer on every trial.",
+            "",
             "## Measurement",
             "",
             "Each process starts fresh. A 4 mm cube warms each executable once. Timed cube runs include slicing and export. No startup time is subtracted. Slicers rotate within each case and trial. Peak memory is the OS process high-water mark (working set on Windows), not the sum of simultaneous processes.",
             "",
             "Speed is OrcaSlicer wall time divided by candidate wall time, paired within the same run, case and trial. Above 1 is faster. RAM is peak MiB, lower is better. Cases use medians, categories use geometric means, and overall gives each represented category equal weight. Wins and losses use the sign of each median paired ratio, with no significance claim. Missing or invalid pairs never count as wins.",
             "",
-            "The first table includes every valid pair, including unequal work. The second requires both sides to pass every measured trial. Compare coverage before interpreting it. No startup or warmup is scored.",
+            "All valid pairs include unequal work. Matched pairs require both sides to pass every measured trial. Compare coverage before interpreting it. No startup or warmup is scored.",
             "",
             "## Startup and export",
             "",
@@ -272,7 +336,7 @@ def generate(out):
             "",
             "All slicers consume identical centered binary STLs on a 350 mm bed. Standard uses 0.20 mm layers, two Arachne walls, four top and bottom layers, 15% gyroid and a rear seam. Outer and inner widths are 0.42 and 0.45 mm. Outer, inner and travel targets are 120, 200 and 350 mm/s at 3000, 5000 and 7000 mm/s². Fine and draft use 0.12 and 0.28 mm. Functional uses four walls and 40% gyroid. Classic and Arachne share one socket holder.",
             "",
-            "Validity requires intact text output, positive extrusion, part coverage and height within 1.1 layers of the mesh. Matched pairs require identical layer count and top Z, model and total extrusion volume within 5%, extrusion moves within 25%, and at least 0.95 IoU. IoU pools the intersection and union of outer-wall strokes on each layer, using a 0.42 mm stroke and 0.1 mm pixels. Width comes from flow and path length. Distance-weighted median widths must be within 5%, speeds and accelerations within 3%, with at least 95% of the measured length at target speed after layer one. Arcs and important setting overrides are flagged.",
+            "Validity requires intact text output, positive extrusion, agreement with reported filament to 1% or 0.2 mm³, part coverage and height within 1.1 layers of the mesh. Matched pairs require identical layer count and top Z, model and total extrusion volume within 5%, extrusion moves within 25%, and at least 0.95 IoU. IoU pools the intersection and union of outer-wall strokes on each layer, using a 0.42 mm stroke and 0.1 mm pixels. Width comes from flow and path length. Distance-weighted median widths must be within 5%, speeds and accelerations within 3%, with at least 95% of the measured length at target speed after layer one. Arcs and important setting overrides are flagged.",
             "",
             "Cura uses equivalent rectangular bead areas and adjusted gyroid spacing. It emits no full profile and uses Arachne for Classic. SuperSlicer uses grid for tree. Prusa sets small_perimeter_speed to 120 mm/s, which can slow inner walls. Support algorithms produce different quantities of material. Gladius is outside this nine-mode run and has no score.",
             "",
@@ -280,7 +344,7 @@ def generate(out):
             "",
             "## Differences by case",
             "",
-            "The table includes startup, warmups and all measured trials. trials.csv records every settings mismatch, missing field and exception. cases.csv contains quartiles and p90 for both time and memory. summary.csv includes both scopes.",
+            "The table includes startup, warmups and all measured trials. trials.csv records every settings mismatch, missing field and exception. cases.csv contains quartiles and p90 for both time and memory. summary.csv includes both scopes. pairwise.csv compares each slicer directly with every other slicer. Its matched rows require both slicers and the OrcaSlicer reference to pass.",
             "",
             "| Case | Slicer | Count | Finding |",
             "|---|---|---:|---|",
