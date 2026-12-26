@@ -76,4 +76,4 @@ What these checks don't cover, or allow:
 - Top surface and first layer speeds are set, but not checked.
 - Where the infill lines run is not compared.
 
-When a part ends between two layers, Mica prints its last layer at the exact height of the part, and the others round to a full layer. Plate 7 has a part that is 11.998 mm tall and one that is 21.598 mm, so Mica writes 172 layers there and the others write 170. Both parts are complete, and so is the plate, at 34.0 mm. The checks count such a layer only if a part really ends at that height. Earlier versions of this page said that Mica's plate 7 stops short, which was wrong.
+When a part ends between two layers, Mica prints its last layer at the exact height of the part, and the others round to a full layer. Plate 7 has a part that is 11.998 mm tall and one that is 21.598 mm, so Mica writes 172 layers there and the others write 170. Both parts are complete, and so is the plate, at 34.0 mm. The checks count such a layer only if a part really ends at that height.

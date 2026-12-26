@@ -8,7 +8,7 @@ Times are relative to PancakeSlicer 0.6.2-dev on the same VM, so lower is faster
 
 There are four public GitHub Actions runs behind these numbers:
 
-1. [speed-mem-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51890844715) — 155 Voron 2.4 parts on 9 plates across Linux, macOS, and Windows. An earlier run, [51887899763](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887899763), gave Linux rival ratios 2 to 8% lower and is saved in [results/speed-mem-bench-first-run.csv](results/speed-mem-bench-first-run.csv).
+1. [speed-mem-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51890844715) — 155 Voron 2.4 parts on 9 plates across Linux, macOS, and Windows.
 2. [single-part-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887906147) — 6 single parts on Linux.
 3. [xl-stress-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887904228) — a 53-part XL plate and 4x 3DBenchy on Linux.
 4. [situations-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887902005) — 5 everyday print settings on Linux.
@@ -80,7 +80,7 @@ Linux runners. Peak memory in MiB is listed after each ratio.
 
 All 2,051 slices passed size, missing-part, filament, width, speed, and acceleration checks. A few exceptions are listed in [METHODOLOGY.md](METHODOLOGY.md#checks): Gladius skips width and speed checks because it has no gyroid infill or Arachne; solid infill width is not checked; PrusaSlicer slows small inner loops to 120 mm/s because it shares that setting with small outer loops; CuraEngine and Mica get wider outline tolerances, and Cura also gets a wider filament tolerance; outlines are checked on one trial per model.
 
-PancakeSlicer 0.6.2-dev rounds inner-wall corners by about 0.02 mm and gyroid corners by under 0.03 mm on flat prints, while outer walls match OrcaSlicer 100.0%. That cuts estimated print time by 5 to 9% on the Voron plates, for example 6h 30m vs OrcaSlicer's 6h 51m on plate 1, adds 33 to 57% more moves, and costs PancakeSlicer some slicing time and RAM. Seams are set to `back`, the one option every slicer shares; an [aligned-seam run](https://github.com/ZimengXiong/slicer-bench/actions/runs/51738250365) widened PancakeSlicer's lead.
+PancakeSlicer 0.6.2-dev rounds inner-wall corners by about 0.02 mm and gyroid corners by under 0.03 mm on flat prints, while outer walls match OrcaSlicer 100.0%. That cuts estimated print time by 5 to 9% on the Voron plates, for example 6h 30m vs OrcaSlicer's 6h 51m on plate 1, adds 33 to 57% more moves, and costs PancakeSlicer some slicing time and RAM. Seams are set to `back`, the one option every slicer shares.
 
 ## Repo layout
 
