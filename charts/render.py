@@ -103,8 +103,8 @@ class Canvas:
         self.text(name_box[2] + 18, y - px * 0.56 + 0.364 * (px - 38), LANGUAGES[lines[0]], 38, SOFT)
         self.text(x, y + px * 0.56, lines[1], px * 0.86, SOFT)
 
-    def save(self, name):
-        self.text(92, H - 66, 'github.com/ZimengXiong/slicer-bench  (isolated CI/CD VMs, rotated order, parity-verified)', 31, SOFT)
+    def save(self, name, note):
+        self.text(92, H - 66, note, 31, SOFT)
         t = self.text(W - 90, H - 66, 'Alpaca Engineering', 40, SOFT, 'right')
         self.image(ALPACA, t[0] - 40, H - 68, 54)
         for i, (s, a) in enumerate(self.boxes):
@@ -237,7 +237,7 @@ c = canvas(oses)
 c.title('Voron 2.4 slicing time', '155 parts on 9 plates, GitHub runners, Pancake 0.6.2-dev = 1×', 'Seconds are the geometric mean per plate, whiskers Q1–Q3')
 c.image(OUT / 'logos' / 'voron24.jpg', 1935, 195, 290)
 grouped(c, order, oses, speed, times, 392, 2556, seconds(secs), span, HOPS, bh=54, room=890, least=128)
-c.save('plates-speed.png')
+c.save('plates-speed.png', 'Methodology: github.com/ZimengXiong/slicer-bench  run 51890844715 @ 151c9bb')
 
 memory = {(n, s): median(v) for (n, s, p), v in voron['peak'].items() if p == '7'}
 order = ranked(memory, ALL, oses)
@@ -246,7 +246,7 @@ c = canvas(oses)
 c.title('Voron 2.4 peak memory', 'Plate 7 with 28 parts, median of 4 or 5 GitHub runners')
 c.image(OUT / 'logos' / 'voron24.jpg', 1935, 195, 290)
 grouped(c, order, oses, memory, mib, 330, 2556, hops=HOPS, bh=56, room=960, least=128)
-c.save('plates-memory.png')
+c.save('plates-memory.png', 'Methodology: github.com/ZimengXiong/slicer-bench  run 51890844715 @ 151c9bb')
 
 SMALL = ['benchy', 'pi4_case', 'mini_z_bottom', 'gridfinity_5x3', 'nema23_gearbox']
 mixed = {k: single[k] | xl[k] for k in single}
@@ -259,7 +259,7 @@ show('single seconds', order, keys, secs, 2)
 c = canvas(keys)
 c.title('Single parts and XL prints', 'Linux GitHub runners, Pancake 0.6.2-dev = 1×, whiskers Q1–Q3', 'Seconds are per slice, geometric mean for the 5 small parts')
 grouped(c, order, keys, speed, times, 392, 2556, seconds(secs), span, bh=58, room=610)
-c.save('single-parts-and-xl.png')
+c.save('single-parts-and-xl.png', 'Methodology: github.com/ZimengXiong/slicer-bench  runs 51887906147, 51887904228 @ 5841b9d')
 
 names = {'0.12 mm layers': 'fine_moon', 'Tree supports': 'tree_arm', '4 walls, 40%': 'functional_gearbox', 'Arachne walls': 'arachne_gridfinity', 'Classic walls': 'classic_gridfinity'}
 keys = list(names)
@@ -270,4 +270,4 @@ show('situations seconds', order, keys, secs, 2)
 c = canvas(keys)
 c.title('Everyday print settings', 'Linux GitHub runners, Pancake 0.6.2-dev = 1×, whiskers Q1–Q3', 'Seconds are per slice, Cura has no classic walls')
 grouped(c, order, keys, speed, times, 392, 2556, seconds(secs), span, bh=48, room=600)
-c.save('situations.png')
+c.save('situations.png', 'Methodology: github.com/ZimengXiong/slicer-bench  run 51887902005 @ 5841b9d')
