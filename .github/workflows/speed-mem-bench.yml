@@ -159,10 +159,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: bench-*
-          path: results
+          path: parts
       - name: Summarize
         shell: bash
-        run: python3 all_summary.py results | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 all_summary.py parts | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
