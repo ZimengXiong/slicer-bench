@@ -8,7 +8,10 @@ import slicers
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="Benchmark text G-code export on a 350 mm bed. Use Python 3.10+, curl, a C++17 compiler and the chart dependencies in requirements.txt.",
+        epilog="Run fetch --install, run, verify, report and chart in order. On headless Linux, run the measurement under xvfb-run -a. Use a new --out directory for each run. Verification exits 1 for parity differences or 2 for invalid slices. Both write the CSVs needed by report.",
+    )
     parser.add_argument("action", choices=["fetch", "run", "verify", "report", "chart"])
     parser.add_argument(
         "--install",

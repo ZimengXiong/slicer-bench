@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import profiles
 import slicers
-from corpus import CASES, ROOT, WORK, digest
+from corpus import CASES, PINNED, ROOT, WORK, digest
 
 CHECKER = WORK / ("paths.exe" if os.name == "nt" else "paths")
 TARGETS = dict(
@@ -66,7 +66,7 @@ def write(path, rows):
 
 def same(a, b):
     a, b = [str(v).strip().strip('"') for v in (a, b)]
-    if a == b:
+    if a == b or (a == "0" and b == "disabled"):
         return True
     try:
         return float(a) == float(b)
@@ -125,6 +125,15 @@ def assess(row, ref, info):
             differences="",
             exceptions="",
         )
+    expected = {
+        "bambu": "BambuStudio 02.09.02.65",
+        "orca": "OrcaSlicer 2.5.4",
+        "prusa": "PrusaSlicer 2.9.8",
+        "super": "SuperSlicer 2.5.59.13",
+        "cura": "Cura_SteamEngine 5.14.1",
+    }
+    if expected.get(name, "pancakeslicer_build =") not in row["header"]:
+        fatal.append("unexpected generator")
     if not row["text"] or not row["complete"] or row["invalid"]:
         fatal.append("format or motion")
     if row["moves"] < 10 or row["filament_mm3"] <= 0 or not row["outer_mm"]:
@@ -210,7 +219,11 @@ def group(out, meta, case, trial, folders):
                 measurement[k] != row[k] for k in ("case", "trial", "slicer", "profile")
             ):
                 raise ValueError("measurement identity")
-            measurement.pop("args")
+            args = measurement.pop("args")
+            if ("--low-memory" in args) != (n == "low"):
+                raise ValueError("memory mode")
+            if n in ("dev", "low", "old", "prev") and "--force-planar" not in args:
+                raise ValueError("planar slicing required")
             row.update(measurement)
             if (
                 row["code"]
@@ -220,7 +233,7 @@ def group(out, meta, case, trial, folders):
             ):
                 raise ValueError("slicer error or missing output")
             (path,) = dest.glob("*.gcode")
-            if digest(path) != row["sha256"]:
+            if path.stat().st_size != row["bytes"] or digest(path) != row["sha256"]:
                 raise ValueError("G-code checksum")
             row.update(metadata(path, slicers.settings(n, folders[profile])))
             paths.append(path)
@@ -252,6 +265,15 @@ def verify(out):
         digest(ROOT / "configs" / k) != v for k, v in meta["configs"].items()
     ):
         raise ValueError("manifest or profiles changed")
+    if (
+        not 298 <= meta["canary"]["peak_rss_kib"] / 1024 <= 370
+        or meta["canary"]["code"]
+        or meta["trials"] < 3
+    ):
+        raise ValueError("RSS canary or trial count")
+    for case, info in meta["inputs"].items():
+        if info["sha256"] != PINNED[case + ".stl"]:
+            raise ValueError(f"unexpected geometry for {case}")
     compile_checker()
     folders = {p: profiles.build(p) for p in profiles.PROFILES}
     tasks = [

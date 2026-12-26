@@ -65,7 +65,6 @@ jobs:
             results/trials.csv
             results/parity.csv
             results/*/*/*/measurement.json
-            work/logs/*
   summarize:
     needs: measure
     if: ${{ !cancelled() }}
@@ -83,10 +82,8 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           pattern: ${{ matrix.os }}-shard-*
-          path: shards
+          path: results
       - run: |
-          mkdir results
-          for dir in shards/*; do mv "$dir/results" "results/$(basename "$dir")"; done
           test "$(find results -name trials.csv | wc -l)" -eq 8
           python bench.py report
           sudo apt-get install -qy fonts-liberation

@@ -11,7 +11,7 @@ from threading import Timer
 
 import profiles
 import slicers
-from corpus import CASES, INPUTS, ROOT, WORK, digest
+from corpus import CASES, INPUTS, PINNED, ROOT, WORK, digest
 
 
 def invoke(args, log, env, timeout=240):
@@ -69,6 +69,11 @@ def run(out, names, engines, trials):
         raise ValueError(
             "Require unique cases and slicers including orca, and at least three trials"
         )
+    for name in engines:
+        if not slicers.program(name).is_file():
+            raise FileNotFoundError(
+                f"Missing {name}. Run bench.py fetch --install first."
+            )
     out.mkdir(parents=True, exist_ok=False)
     os.chdir(WORK)
     env = os.environ.copy()
@@ -96,7 +101,11 @@ def run(out, names, engines, trials):
     inputs = {}
     for case in cases:
         info = json.loads((INPUTS / (case + ".json")).read_text())
-        if digest(INPUTS / (case + ".stl")) != info["sha256"]:
+        if (
+            not digest(INPUTS / (case + ".stl"))
+            == info["sha256"]
+            == PINNED[case + ".stl"]
+        ):
             raise ValueError(case)
         inputs[case] = info
     cpu = platform.processor()

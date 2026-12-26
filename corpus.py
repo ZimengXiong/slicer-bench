@@ -12,6 +12,13 @@ MANIFEST = json.loads((ROOT / "corpus/manifest.json").read_text())
 MODELS = MANIFEST["models"]
 CASES = MANIFEST["cases"]
 INPUTS = WORK / "inputs"
+PINNED = {
+    name: sha
+    for sha, name in (
+        line.split()
+        for line in (ROOT / "corpus/inputs.sha256").read_text().splitlines()
+    )
+}
 FACE = struct.Struct("<12x9f2x")
 
 
@@ -69,7 +76,7 @@ def vertices(name, scale):
         for i in (0, 3, 6):
             x, y, z = t[i : i + 3]
             if turn == "x-":
-                x, y, z = z, y, -x
+                x, z = z, -x
             yield x * scale, y * scale, z * scale
 
 
@@ -122,6 +129,8 @@ def pack(name, case):
         boxes=boxes,
         height=max(b[4] for b in boxes),
     )
+    if info["sha256"] != PINNED[path.name]:
+        raise ValueError(f"{name} generated geometry differs from the pinned STL")
     path.with_suffix(".json").write_text(json.dumps(info))
     print(name, count, info["sha256"], flush=True)
 
