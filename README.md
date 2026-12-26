@@ -1,4 +1,6 @@
 # slicerBench
+<img width="1900" height="519" alt="image" src="https://github.com/user-attachments/assets/437a6e8d-dd4e-4529-9230-27742e8db724" />
+
 while building pancakeslicer, i needed a way to compare pancake against itself to measure any improvements and optimizations we made, so came slicerbench. of course, we can use it to compare different slicers as well.
 
 all benchmarks are designed to run quickly on github actions runners across linux, macos, and windows. all models are public and settings are matched as best as possible.
