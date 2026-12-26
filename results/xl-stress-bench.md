@@ -4,43 +4,46 @@ Wall time over PancakeSlicer 0.6.2-dev on the same VM in the same pass. Median o
 
 | Slicer | XL plate | XL 3DBenchy | Geomean |
 | --- | ---: | ---: | ---: |
+| PancakeSlicer 0.6.1-dev | 0.99 | 0.80 | 0.89 |
 | PancakeSlicer 0.6.2-dev | 1.00 | 1.00 | 1.00 |
-| PancakeSlicer 0.6.2-dev (low-mem) | 1.13 | 1.17 | 1.15 |
-| PancakeSlicer 0.6.0 | 1.81 | 1.44 | 1.62 |
-| OrcaSlicer 2.5.4 | 2.16 | 1.39 | 1.73 |
-| PrusaSlicer 2.9.8 | 2.59 | 1.65 | 2.07 |
-| Bambu Studio 02.09.02.65 | 2.68 | 1.74 | 2.16 |
-| CuraEngine 5.14.1 | 5.24 | 0.95 | 2.23 |
+| PancakeSlicer 0.6.2-dev (low-mem) | 1.11 | 1.17 | 1.14 |
+| OrcaSlicer 2.5.4 | 2.16 | 1.40 | 1.74 |
+| PancakeSlicer 0.5.15 | 2.25 | 1.87 | 2.05 |
+| PrusaSlicer 2.9.8 | 2.52 | 1.71 | 2.08 |
+| Bambu Studio 02.09.02.65 | 2.65 | 1.70 | 2.12 |
+| CuraEngine 5.14.1 | 5.18 | 0.97 | 2.24 |
 
 Median wall seconds
 
 | Slicer | XL plate | XL 3DBenchy |
 | --- | ---: | ---: |
-| PancakeSlicer 0.6.2-dev | 14.22 | 12.21 |
-| PancakeSlicer 0.6.2-dev (low-mem) | 17.53 | 13.75 |
-| PancakeSlicer 0.6.0 | 26.73 | 16.49 |
-| OrcaSlicer 2.5.4 | 31.15 | 15.96 |
-| PrusaSlicer 2.9.8 | 37.61 | 19.03 |
-| Bambu Studio 02.09.02.65 | 40.03 | 20.03 |
-| CuraEngine 5.14.1 | 79.43 | 10.88 |
+| PancakeSlicer 0.6.1-dev | 19.89 | 11.83 |
+| PancakeSlicer 0.6.2-dev | 20.01 | 14.01 |
+| PancakeSlicer 0.6.2-dev (low-mem) | 22.14 | 16.94 |
+| OrcaSlicer 2.5.4 | 41.80 | 21.48 |
+| PancakeSlicer 0.5.15 | 43.88 | 28.62 |
+| PrusaSlicer 2.9.8 | 50.44 | 26.14 |
+| Bambu Studio 02.09.02.65 | 51.73 | 25.97 |
+| CuraEngine 5.14.1 | 103.71 | 14.86 |
 
 Median peak memory, MiB
 
 | Slicer | XL plate | XL 3DBenchy |
 | --- | ---: | ---: |
-| PancakeSlicer 0.6.2-dev | 940 | 779 |
-| PancakeSlicer 0.6.2-dev (low-mem) | 695 | 642 |
-| PancakeSlicer 0.6.0 | 2582 | 2750 |
-| OrcaSlicer 2.5.4 | 4302 | 4591 |
-| PrusaSlicer 2.9.8 | 2136 | 2948 |
-| Bambu Studio 02.09.02.65 | 3210 | 3286 |
-| CuraEngine 5.14.1 | 1125 | 737 |
+| PancakeSlicer 0.6.1-dev | 590 | 499 |
+| PancakeSlicer 0.6.2-dev | 937 | 777 |
+| PancakeSlicer 0.6.2-dev (low-mem) | 696 | 648 |
+| OrcaSlicer 2.5.4 | 4317 | 4587 |
+| PancakeSlicer 0.5.15 | 3232 | 3591 |
+| PrusaSlicer 2.9.8 | 2164 | 2920 |
+| Bambu Studio 02.09.02.65 | 3130 | 3287 |
+| CuraEngine 5.14.1 | 1127 | 738 |
 
-70 of 70 slices are valid and pass the parity check.
+80 of 80 slices are valid and pass the parity check.
 
 
 - bench-xl-1: Intel(R) Xeon(R) 6975P-C
-- bench-xl-2: AMD EPYC 7763 64-Core Processor
+- bench-xl-2: INTEL(R) XEON(R) PLATINUM 8573C
 - bench-xl-3: AMD EPYC 9V45 96-Core Processor
 - bench-xl-4: AMD EPYC 7763 64-Core Processor
-- bench-xl-5: Intel(R) Xeon(R) 6975P-C
+- bench-xl-5: AMD EPYC 7763 64-Core Processor

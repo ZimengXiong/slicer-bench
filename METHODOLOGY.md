@@ -14,13 +14,13 @@
 | Gladius | 0.3.0a | yes | | |
 | MacSlice | commit 6185076 | | yes | |
 
-All of them are the official builds, except Mica and MacSlice, which the workflow compiles from a fixed commit. PrusaSlicer stopped publishing Linux files on GitHub after 2.8.1, so the Linux build is the official Flathub package at a fixed commit. We run its program directly with the libraries it ships with, without the Flatpak sandbox. The two PancakeSlicer dev builds are checked against [dev.sha256](dev.sha256).
+All of them are the official builds, except Mica and MacSlice, which the workflow compiles from a fixed commit with a current Rust or Swift compiler. PrusaSlicer stopped publishing Linux files on GitHub after 2.8.1, so the Linux build is the official Flathub package at a fixed commit. We run its program directly with the libraries it ships with, without the Flatpak sandbox. The two PancakeSlicer dev builds are checked against [dev.sha256](dev.sha256).
 
 Three things to know when comparing them:
 
 - PancakeSlicer runs as its command-line engine, `nonplanar_slice_tool`, which is the program its desktop app starts. CuraEngine, Gladius, Mica and MacSlice are command-line programs too. OrcaSlicer, Bambu Studio, PrusaSlicer and SuperSlicer only come as one desktop program, so we use its command-line mode, and that loads more at startup. It matters most on parts that slice in under a second, such as the Pi 4 case.
-- PancakeSlicer gets `--force-planar`, which turns off its curved layers. None of the others have curved layers.
-- PancakeSlicer 0.6.1-dev and 0.6.2-dev are development builds. 0.5.15 is a stable release, and OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer and CuraEngine are the latest stable releases too. SuperSlicer's is from 2024. PrusaSlicer 3.0 and SuperSlicer 2.7 only have prereleases, which we don't test. Gladius is an alpha from 2022, and Mica and MacSlice are source commits.
+- PancakeSlicer gets `--force-planar`, which turns off its curved layers. Every slicer prints flat layers here.
+- PancakeSlicer 0.6.1-dev and 0.6.2-dev are development builds. 0.5.15 is an older stable release. OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer and CuraEngine are the latest stable releases. SuperSlicer's is from 2024. PrusaSlicer 3.0 and SuperSlicer 2.7 only have prereleases, which we don't test. Gladius is an alpha from 2022, and Mica and MacSlice are source commits.
 
 ## Tests
 
@@ -72,7 +72,7 @@ What these checks don't cover, or allow:
 - **CuraEngine** gets 7% for filament and 98% for the outline, because it can't add solid infill under slopes and treats horizontal faces differently.
 - **PrusaSlicer** prints inner walls shorter than about 41 mm at 120 mm/s where the others use 200. One setting covers all its small loops, and we set it for the outer wall. Its inner wall is only checked by the median.
 - **Mica** gets 99% for the outline and may have extra layers at the exact top of a part. See below.
-- The width of solid infill is not checked for any slicer. SuperSlicer's is up to 5% off.
+- The width of solid infill is not checked for any slicer. SuperSlicer's is up to 8% off.
 - Top surface and first layer speeds are set, but not checked.
 - Where the infill lines run is not compared.
 

@@ -21,7 +21,7 @@ INK, SOFT = '#111111', '#666666'
 NEW, OLD, OTHER = '#4B1F86', '#8B66C4', '#D6D6D6'
 SYSTEMS = {'ubuntu-24.04': 'Linux', 'macos-15': 'macOS', 'windows-latest': 'Windows'}
 NAMES = {'CuraEngine': 'Cura\n5.14.1', 'OrcaSlicer': 'Orca\n2.5.4', 'PrusaSlicer': 'Prusa\n2.9.8',
-         'SuperSlicer': 'Super\n2.5.59', 'Bambu Studio': 'Bambu\n2.9.2', 'Mica': 'Mica\nff33da4',
+         'SuperSlicer': 'Super\n2.5.59.13', 'Bambu Studio': 'Bambu\n02.09.02.65', 'Mica': 'Mica\nff33da4',
          'MacSlice': 'MacSlice\n6185076', 'Gladius': 'Gladius 0.3.0a\nno gyroid infill'}
 DEV, LOW, PREV, OLD_STABLE = 'Pancake\n0.6.2-dev', 'Pancake\n0.6.2-dev low-mem', 'Pancake\n0.6.1-dev', 'Pancake\n0.5.15'
 RIVALS = [NAMES['OrcaSlicer'], NAMES['Bambu Studio'], NAMES['PrusaSlicer'], NAMES['CuraEngine']]
@@ -172,8 +172,7 @@ def canvas(keys):
 def short(slicer, version):
     if slicer == 'PancakeSlicer':
         return LOW if 'low' in version else f'Pancake\n{version}'
-    known = {'2.5.59.13': '2.5.59', '02.09.02.65': '2.9.2'}.get(version, version)
-    assert known in NAMES[slicer], (slicer, version)
+    assert version in NAMES[slicer], (slicer, version)
     return NAMES[slicer]
 
 

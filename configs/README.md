@@ -37,7 +37,7 @@ Tree supports are the organic kind in every slicer: 30° threshold measured from
 
 ## What can't be matched
 
-- **CuraEngine** treats a line as a rectangle and the others give it round edges. Its widths are set to 0.377 and 0.407 mm so that each line holds the same plastic as 0.42 and 0.45 mm elsewhere, and `xy_offset` moves its outer wall by the same 0.02 mm. Its gyroid came out 6% denser on a test cube, so its line distance is 1.08 mm. It can't add solid infill on slopes or print the first solid layer over infill as a bridge, so it uses 1 to 3% less filament.
+- **CuraEngine** treats a line as a rectangle and the others give it round edges. Its widths are set to 0.377 and 0.407 mm so that each line holds the same plastic as 0.42 and 0.45 mm elsewhere, and `xy_offset` moves its outer wall by the same 0.02 mm. Its gyroid came out 6% denser on a test cube, so its line distance is 1.08 mm. It can't add solid infill on slopes or print the first solid layer over infill as a bridge, so it uses 1 to 3% less filament on the Voron plates. On the small parts it ranges from 6% less on the 3DBenchy to 1% more on the 0.12 mm Moon crater.
 - **MacSlice** has no Arachne. It uses fixed-width walls and fills what is left with gap fill, so its thin-wall and gap fill options stay on.
 - **Gladius** has one line width, no gyroid, no Arachne, no seam or bridge options. It runs with 0.45 mm lines and crossed straight infill at 40%.
 - **SuperSlicer** fills solid areas with slightly thinner lines and uses up to 1% less filament.
