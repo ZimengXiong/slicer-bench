@@ -64,9 +64,9 @@ for system, trials in TRIALS.items():
         group = {c: runs[system, name, *c] for c in cells if (system, name, *c) in runs}
         ratios = {p: [float(group[c]['ratio']) for c in cells if c[0] == p and c in group and group[c]['ratio']]
                   for p in PLATES}
-        good = sum(map(len, ratios.values()))
-        if good < len(cells):
-            dropped.append(f"{name}: {good}/{len(cells)} valid ({', '.join(sorted({r['status'] for r in group.values()}))})")
+        count = sum(map(len, ratios.values()))
+        if count < len(cells):
+            dropped.append(f"{name}: {count}/{len(cells)} valid ({', '.join(sorted({r['status'] for r in group.values()}))})")
             continue
         walls = [median(float(group[c]['wall_s']) for c in cells if c[0] == p) for p in PLATES]
         peaks = []
@@ -80,7 +80,7 @@ for system, trials in TRIALS.items():
             continue
         ranked.append((geometric_mean(median(v) for v in ratios.values()), [
             name, *(f'{median(v):.2f} ({min(v):.2f} to {max(v):.2f})' for v in ratios.values()),
-            *(f'{w:.2f}' for w in walls), *peaks, f'{good}/{len(cells)}']))
+            *(f'{w:.2f}' for w in walls), *peaks, f'{count}/{len(cells)}']))
     ranked.sort(key=lambda x: x[0])
     print(f'## {TITLES[system]}\n')
     table(['#', 'Slicer', 'Geomean ratio', *(f'P{p} ratio' for p in PLATES), *(f'P{p} median s' for p in PLATES),

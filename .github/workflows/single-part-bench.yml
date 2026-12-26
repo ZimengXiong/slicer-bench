@@ -2,9 +2,6 @@ name: single-part-bench
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ci/v062-mega-bench]
-    paths: [.github/workflows/single-part-bench.yml]
 
 permissions:
   contents: read

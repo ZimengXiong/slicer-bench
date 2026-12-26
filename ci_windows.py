@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cases
@@ -83,27 +84,34 @@ def measure(plate, name, trial, position, machine, files):
     fmt = 'stl' if name == 'cura' else '3mf'
     row = dict(plate=plate, slicer=name, version=VERSIONS.get(name, '0.6.2-dev (low-mem)'), format=fmt, trial=trial,
                position=position, valid=False, parity='not checked', **machine)
-    output = folder / name / 'p.gcode'
     try:
         output, result = invoke(name, folder / f'plate.{fmt}', folder / name)
         row.update(result)
-        if row['status'] == 'ok':
-            row.update(validate(output, name, folder))
-            if not row['valid']:
-                row['status'] = 'invalid'
+        if output.exists():
+            files[name] = output
     except Exception as error:
         row['status'] = 'error'
+        print(repr(error), flush=True)
+    print(plate, trial, name, row.get('wall_s'), row.get('cpu_s'), row.get('peak_rss_kib'), row['status'], flush=True)
+    return row
+
+
+def inspect(row, files, folder):
+    output = files.get(row['slicer'])
+    if not output:
+        return
+    try:
+        if row['status'] == 'ok':
+            row['status'] = 'invalid'
+            row.update(validate(output, row['slicer'], folder))
+            if row['valid']:
+                row['status'] = 'ok'
+        row['gcode_sha'] = digest(output)
+    except Exception as error:
         print(repr(error), flush=True)
     if not row['valid']:
         print(row, flush=True)
         show(output)
-    if output.exists():
-        row['gcode_sha'] = digest(output)
-        Path('keep').mkdir(exist_ok=True)
-        files[name] = Path(f'keep/{plate}-{name}.gcode')
-        os.replace(output, files[name])
-    print(plate, trial, name, row.get('wall_s'), row.get('cpu_s'), row.get('peak_rss_kib'), row['status'], flush=True)
-    return row
 
 
 if __name__ == '__main__':
@@ -139,6 +147,8 @@ if __name__ == '__main__':
             offset = (trial * 3 + int(plate) * 2) % len(ORDER)
             files = {}
             rows = [measure(plate, name, trial, position, machine, files) for position, name in enumerate(ORDER[offset:] + ORDER[:offset])]
+            with ThreadPoolExecutor(3) as pool:
+                list(pool.map(lambda row: inspect(row, files, cases.folder(plate)), rows))
             verdicts = parity.after(files, plate, plate in overlap)
             for row in rows:
                 row['parity'] = verdicts.get(row['slicer'], 'not checked')

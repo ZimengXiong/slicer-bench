@@ -2,9 +2,6 @@ name: xl-stress-bench
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ci/v062-mega-bench]
-    paths: [.github/workflows/xl-stress-bench.yml]
 
 permissions:
   contents: read
@@ -23,8 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         shard:
-          - {name: plate, cases: xl_plate}
-          - {name: benchy, cases: xl_benchy}
+          - {name: xl, cases: xl_plate xl_benchy}
         vm: [1, 2, 3, 4, 5]
     env:
       SLICERS: dev low new orca bambu prusa cura

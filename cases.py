@@ -1,5 +1,6 @@
 import hashlib
 import json
+import random
 import struct
 import sys
 import time
@@ -30,16 +31,16 @@ def order(case):
 
 def download(name):
     item = MODELS[name]
-    for delay in (1, 3, 6, None):
+    for delay in (2, 5, 10, 20, 30, 40, None):
         try:
             with urllib.request.urlopen(item['url'], timeout=60) as response:
                 data = response.read()
             break
         except OSError as error:
-            print(name, error, flush=True)
+            print(name, repr(error), flush=True)
             if delay is None:
-                raise
-            time.sleep(delay)
+                raise RuntimeError(f'{name}: {error!r}') from None
+            time.sleep(delay * random.uniform(0.7, 1.3))
     assert hashlib.sha256(data).hexdigest() == item['sha256'], name
     return data
 

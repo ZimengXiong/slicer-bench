@@ -4,11 +4,11 @@ import os
 import platform
 import re
 import resource
-import shutil
 import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Timer
 
@@ -176,6 +176,24 @@ def show(output, row):
             print(path.read_bytes()[-2500:].decode(errors='replace'), flush=True)
 
 
+def inspect(output, name, row, folder, layer):
+    if not output:
+        return
+    try:
+        if row['status'] == 'ok':
+            row.update(status='invalid')
+            row.update(validate(output, name, folder, layer), half_turn=False)
+            if name == 'creality' and not row['valid']:
+                result = validate(output, name, turned(folder), layer)
+                if result['valid']:
+                    row.update(result, half_turn=True)
+        row['gcode_sha'] = digest(output)
+    except Exception as error:
+        print(repr(error), flush=True)
+    if not row['valid']:
+        show(output, row)
+
+
 first, last = map(int, sys.argv[1].split('-')) if '-' in sys.argv[1] else [int(sys.argv[1])] * 2
 names, plates = sys.argv[2].split(','), sys.argv[3:]
 skip = set(os.environ.get('SKIP', '').split())
@@ -213,7 +231,7 @@ with open('extras.csv', 'w', newline='') as f:
             slicers.use(profile)
             layer = profiles.LAYERS.get(profile, 0.2)
             offset = (trial * 5 + cases.order(plate) * 3) % len(names)
-            rows, files = [], {}
+            rows, outputs, folder = [], {}, cases.folder(plate)
             for position, name in enumerate(names[offset:] + names[:offset]):
                 if f'{plate}:{name}' in skip:
                     continue
@@ -221,29 +239,19 @@ with open('extras.csv', 'w', newline='') as f:
                 row = dict(info, plate=plate, slicer=title, version=version, format=fmt, trial=trial, position=position,
                            valid=False, parity='not checked', status='setup failed')
                 if name in ready:
-                    folder = cases.folder(plate)
                     try:
                         output, result = invoke(name, folder / f'plate.{fmt}', folder / name)
                         row.update(result)
-                        if row['status'] == 'ok':
-                            row.update(valid=False, status='invalid')
-                            row.update(validate(output, name, folder, layer), half_turn=False)
-                            if name == 'creality' and not row['valid']:
-                                result = validate(output, name, turned(folder), layer)
-                                if result['valid']:
-                                    row.update(result, half_turn=True)
-                        if not row['valid']:
-                            show(output, row)
                         if output.exists():
-                            row['gcode_sha'] = digest(output)
-                            files[name] = keep / f'{plate}-{name}.gcode'
-                            shutil.move(output, files[name])
+                            outputs[name] = output
                     except Exception as error:
                         print(repr(error), flush=True)
-                        if row['status'] == 'setup failed':
-                            row['status'] = 'error'
+                        row['status'] = 'error'
                 print(plate, trial, title, version, row.get('wall_s'), row.get('cpu_s'), row.get('peak_rss_kib', 0) // 1024, row['status'], flush=True)
                 rows.append((name, row))
+            with ThreadPoolExecutor(3) as pool:
+                list(pool.map(lambda item: inspect(outputs.get(item[0]), *item, folder, layer), rows))
+            files = {name: path for name, path in outputs.items() if path.exists()}
             started = time.time()
             verdicts = parity.after(files, plate, plate in overlap and trial == first)
             print('parity took', round(time.time() - started), 'seconds', flush=True)
@@ -252,11 +260,10 @@ with open('extras.csv', 'w', newline='') as f:
                 writer.writerow(row)
                 failed = failed or not row['valid'] or row['parity'] != 'ok'
             f.flush()
-            for path in files.values():
+            for name, path in files.items():
                 if os.environ.get('KEEP') and plate in overlap and trial == first:
-                    subprocess.run(['zstd', '-T0', '-q', '--rm', path], check=True)
-                else:
-                    path.unlink()
+                    subprocess.run(['zstd', '-T0', '-q', path, '-o', keep / f'{plate}-{name}.gcode.zst'], check=True)
+                path.unlink()
 own = rss(resource.getrusage(resource.RUSAGE_SELF)) / 1024
 print('runner itself peaked at', own, 'MiB', flush=True)
 assert own < 64

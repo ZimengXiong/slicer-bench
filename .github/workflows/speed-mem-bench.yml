@@ -2,9 +2,6 @@ name: speed-mem-bench
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ci/v062-mega-bench]
-    paths: [.github/workflows/speed-mem-bench.yml]
 
 permissions:
   contents: read
@@ -101,7 +98,7 @@ jobs:
           compression-level: 0
 
   windows:
-    name: windows-latest vm ${{ matrix.job.trial }}
+    name: windows-latest vm ${{ matrix.job.trial }}${{ matrix.job.name }}
     runs-on: windows-latest
     timeout-minutes: 32
     defaults:
@@ -115,11 +112,16 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - {trial: 1, overlap: 1 2}
-          - {trial: 2, overlap: 3}
-          - {trial: 3, overlap: 4}
-          - {trial: 4, overlap: 5 6}
-          - {trial: 5, overlap: 7}
+          - {trial: 1, name: a, plates: &a 1 2 3 4 5, overlap: 1 2}
+          - {trial: 2, name: a, plates: *a, overlap: 3}
+          - {trial: 3, name: a, plates: *a, overlap: 4}
+          - {trial: 4, name: a, plates: *a, overlap: 5}
+          - {trial: 5, name: a, plates: *a}
+          - {trial: 1, name: b, plates: &b 6 7, overlap: 6}
+          - {trial: 2, name: b, plates: *b, overlap: 7}
+          - {trial: 3, name: b, plates: *b}
+          - {trial: 4, name: b, plates: *b}
+          - {trial: 5, name: b, plates: *b}
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
@@ -127,7 +129,7 @@ jobs:
         run: |
           (
             bash setup.sh --kit
-            python pack.py --nine 1 2 3 4 5 6 7
+            python pack.py --nine ${{ matrix.job.plates }}
             cd work
             sha256sum -c --ignore-missing ../plates.sha256
             echo "plates done $SECONDS"
@@ -135,11 +137,11 @@ jobs:
           plates=$!
           bash setup_windows.sh
           wait $plates
-      - run: python ci_windows.py ${{ matrix.job.trial }} 1 2 3 4 5 6 7
+      - run: python ci_windows.py ${{ matrix.job.trial }} ${{ matrix.job.plates }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: bench-windows-${{ matrix.job.trial }}
+          name: bench-windows-${{ matrix.job.trial }}${{ matrix.job.name }}
           path: |
             work/fast.csv
             work/parity.md

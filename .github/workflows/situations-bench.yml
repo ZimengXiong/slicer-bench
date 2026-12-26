@@ -2,9 +2,6 @@ name: situations-bench
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ci/v062-mega-bench]
-    paths: [.github/workflows/situations-bench.yml]
 
 permissions:
   contents: read
@@ -23,8 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         shard:
-          - {name: parts, cases: tree_arm functional_gearbox arachne_gridfinity classic_gridfinity}
-          - {name: fine, cases: fine_moon}
+          - {name: all, cases: fine_moon tree_arm functional_gearbox arachne_gridfinity classic_gridfinity}
         vm: [1, 2, 3, 4, 5]
     env:
       SLICERS: dev low new orca bambu prusa cura

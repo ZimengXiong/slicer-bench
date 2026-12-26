@@ -22,6 +22,19 @@ If a feature is missing from some slicers and the others can turn it off, it is 
 
 `parity.py` checks the result. It reads the settings each slicer writes into its G-code and fails if one was ignored. Then it measures widths, speeds, accelerations, filament and shape from the moves themselves.
 
+## Settings per test
+
+The table above is the `standard` profile. The Voron plates, the XL tests and the functional part use it. [profiles.py](../profiles.py) builds the others from it and changes only this:
+
+| Profile | Used for | Changes |
+| --- | --- | --- |
+| `everyday` | single parts, Arachne walls | 2 walls, 15% gyroid |
+| `fine` | fine detail | `everyday` with 0.12 mm layers |
+| `tree` | tree supports | `everyday` with organic tree supports |
+| `classic` | classic walls | `everyday` with classic walls and gap fill |
+
+Tree supports are the organic kind in every slicer: 30° threshold measured from the bed, 40° branches with a 2 mm diameter and 0.8 mm tips, one hollow wall, 0.2 mm gap above and below, 0.35 mm gap to the side and two interface layers on top. Each slicer still decides where the branches go, so the amount of support plastic differs. The parity table lists it.
+
 ## What can't be matched
 
 - **CuraEngine** treats a line as a rectangle and the others give it round edges. Its widths are set to 0.377 and 0.407 mm so that each line holds the same plastic as 0.42 and 0.45 mm elsewhere, and `xy_offset` moves its outer wall by the same 0.02 mm. Its gyroid came out 6% denser on a test cube, so its line distance is 1.08 mm. It can't add solid infill on slopes or print the first solid layer over infill as a bridge, so it uses 1 to 3% less filament.
@@ -29,7 +42,7 @@ If a feature is missing from some slicers and the others can turn it off, it is 
 - **Gladius** has one line width, no gyroid, no Arachne, no seam or bridge options. It runs with 0.45 mm lines and crossed straight infill at 40%.
 - **SuperSlicer** fills solid areas with slightly thinner lines and uses up to 1% less filament.
 - **Mica** and **MacSlice** use 0.45 mm for the outer wall on the first layer.
-- **PrusaSlicer 2.8.1** has no switch for the extra solid infill on slopes. It is always on, so it is on everywhere.
+- **Cura** has no classic walls, so it is not in that test. PrusaSlicer, OrcaSlicer, Bambu Studio and PancakeSlicer are.
 
 ## What the benchmark used before
 
