@@ -83,9 +83,9 @@ start new ZimengXiong/PancakeSlicer v0.6.0 PancakeSlicer-0.6.0-linux-x64.tar.gz
 start old ZimengXiong/PancakeSlicer v0.5.15 PancakeSlicer-0.5.15-linux-x64.tar.gz
 start orca OrcaSlicer/OrcaSlicer v2.5.4 OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage
 start bambu bambulab/BambuStudio v02.09.02.65 BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage
-start prusa prusa3d/PrusaSlicer version_2.8.1 PrusaSlicer-2.8.1%2Blinux-x64-newer-distros-GTK3-202409181416.AppImage
 start super supermerill/SuperSlicer 2.5.59.13 SuperSlicer_2.5.59.13_linux64_240701.tar.zip
 start cura Ultimaker/Cura 5.14.1 UltiMaker-Cura-5.14.1-linux-X64.AppImage
 for pid in "${pids[@]}"; do
     wait "$pid"
 done
+bash ../setup_extras.sh --build prusa
