@@ -22,7 +22,9 @@ NEW, OLD, OTHER = '#4B1F86', '#8B66C4', '#D6D6D6'
 SYSTEMS = {'ubuntu-24.04': 'Linux', 'macos-15': 'macOS', 'windows-latest': 'Windows'}
 NAMES = {'CuraEngine': 'Cura\n5.14.1', 'OrcaSlicer': 'Orca\n2.5.4', 'PrusaSlicer': 'Prusa\n2.9.8',
          'SuperSlicer': 'Super\n2.5.59.13', 'Bambu Studio': 'Bambu\n02.09.02.65', 'Mica': 'Mica\nff33da4',
-         'MacSlice': 'MacSlice\n6185076', 'Gladius': 'Gladius 0.3.0a\nno gyroid infill'}
+         'MacSlice': 'MacSlice\n6185076', 'Gladius': 'Gladius\n0.3.0a, no gyroid'}
+LANGUAGES = {'Pancake': 'C++', 'Cura': 'C++', 'Orca': 'C++', 'Prusa': 'C++', 'Super': 'C++', 'Bambu': 'C++',
+             'Gladius': 'Rust', 'Mica': 'Rust', 'MacSlice': 'Swift'}
 DEV, LOW, PREV, OLD_STABLE = 'Pancake\n0.6.2-dev', 'Pancake\n0.6.2-dev low-mem', 'Pancake\n0.6.1-dev', 'Pancake\n0.5.15'
 RIVALS = [NAMES['OrcaSlicer'], NAMES['Bambu Studio'], NAMES['PrusaSlicer'], NAMES['CuraEngine']]
 plt.rcParams.update({'font.family': 'sans-serif', 'font.sans-serif': ['Inter', 'Nimbus Sans', 'Liberation Sans']})
@@ -97,11 +99,9 @@ class Canvas:
         lines = name.split('\n')
         self.image(OUT / 'logos' / f'{lines[0].split()[0].lower()}.png', 90 + size / 2, y, size)
         x = 90 + size + 34
-        if len(lines) == 1:
-            self.text(x, y, name, px)
-        else:
-            self.text(x, y - px * 0.56, lines[0], px)
-            self.text(x, y + px * 0.56, lines[1], px * 0.86, SOFT)
+        name_box = self.text(x, y - px * 0.56, lines[0], px)
+        self.text(name_box[2] + 18, y - px * 0.56 + 0.364 * (px - 38), LANGUAGES[lines[0]], 38, SOFT)
+        self.text(x, y + px * 0.56, lines[1], px * 0.86, SOFT)
 
     def save(self, name):
         self.text(92, H - 66, 'github.com/ZimengXiong/slicer-bench  (isolated CI/CD VMs, rotated order, parity-verified)', 31, SOFT)
