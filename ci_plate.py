@@ -10,7 +10,7 @@ from run import prepare
 from slicers import CI, ORIGINAL
 
 VERSIONS = ORIGINAL | CI
-ORDER = ['new', 'old', 'orca', 'prusa', 'cura', 'bambu', 'super', 'gladius']
+ORDER = ['old', 'orca', 'prusa', 'cura', 'bambu', 'super', 'gladius']
 
 
 def hardware():
@@ -29,7 +29,7 @@ def ticks():
 def fields(machine):
     return ['plate', 'slicer', 'version', 'format', 'trial', 'position', *machine, 'wall_s',
             'model_to_gcode_s', 'pre_open_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'layers',
-            'extrusion_z_count', 'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves',
+            'extrusion_z_count', 'part_tops', 'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves',
             'parts', 'outside', 'valid']
 
 

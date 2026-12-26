@@ -26,7 +26,6 @@ SLICERS = {
     'dev': ('PancakeSlicer', '0.6.2-dev', '3mf'),
     'low': ('PancakeSlicer', '0.6.2-dev (low-mem)', '3mf'),
     'prev': ('PancakeSlicer', '0.6.1-dev', '3mf'),
-    'new': ('PancakeSlicer', '0.6.0', '3mf'),
     'old': ('PancakeSlicer', '0.5.15', '3mf'),
     'bambu': ('Bambu Studio', '02.09.02.65', '3mf'),
     'super': ('SuperSlicer', '2.5.59.13', '3mf'),
@@ -44,7 +43,7 @@ SLICERS = {
 }
 PLATE = {'orca', 'bambu', 'qidi', 'creality', 'elegoo'}
 MACHINE = ['os', 'arch', 'cpu', 'cores', 'ram_gib']
-RESULT = ['wall_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'exit', 'layers', 'extrusion_z_count',
+RESULT = ['wall_s', 'cpu_s', 'peak_rss_kib', 'steal_pct', 'exit', 'layers', 'extrusion_z_count', 'part_tops',
           'max_print_z_mm', 'filament_mm3', 'reported_mm3', 'moves', 'parts', 'expected_parts',
           'outside', 'half_turn', 'valid', 'parity', 'status', 'gcode_sha']
 
@@ -83,7 +82,7 @@ def command(name, model, output, env):
     if name == 'creality':
         at = args.index('--orient')
         args = [args[0], '--cli', '--need-gcode-file', *args[1:at], *args[at + 4:]]
-    if not MAC or name in ('dev', 'low', 'prev', 'new', 'old', 'mica', 'macslice'):
+    if not MAC or name in ('dev', 'low', 'prev', 'old', 'mica', 'macslice'):
         return args
     if name == 'cura':
         env.pop('LD_LIBRARY_PATH', None)
@@ -146,7 +145,7 @@ def validate(output, name, folder, layer=0.2):
     with output.with_name('coverage').open('w') as errors:
         values = subprocess.check_output([Path('check-plate').resolve(), output.resolve(), str(layer)],
                                          cwd=folder, stderr=errors, text=True).split()
-    layers, levels, top, volume, moves, parts, outside = values
+    layers, levels, top, volume, moves, parts, outside, tops = values
     with output.open('rb') as f:
         raw = f.read(262144)
         f.seek(max(0, output.stat().st_size - 262144))
@@ -160,10 +159,10 @@ def validate(output, name, folder, layer=0.2):
         reported = float(found[1]) * math.pi * 0.875**2
     boxes = (folder / 'boxes.txt').read_text().splitlines()
     height = max(float(box.split()[-1]) for box in boxes)
-    valid = (0 <= int(layers) - int(levels) <= 1 and abs(int(layers) * layer - height) <= layer + 0.01
+    valid = (0 <= int(layers) - int(levels) <= 1 and abs((int(layers) - int(tops)) * layer - height) <= layer + 0.01
              and abs(float(top) - height) <= layer + 0.01 and int(parts) == len(boxes) and outside == '0'
              and float(volume) > 0 and (reported is None or abs(float(volume) / reported - 1) < 0.02))
-    return dict(layers=layers, extrusion_z_count=levels, max_print_z_mm=top, filament_mm3=volume,
+    return dict(layers=layers, extrusion_z_count=levels, part_tops=tops, max_print_z_mm=top, filament_mm3=volume,
                 reported_mm3=reported and round(reported, 4), moves=moves, parts=parts,
                 expected_parts=len(boxes), outside=outside, valid=valid, status='ok' if valid else 'invalid')
 
@@ -253,7 +252,8 @@ with open('extras.csv', 'w', newline='') as f:
                 list(pool.map(lambda item: inspect(outputs.get(item[0]), *item, folder, layer), rows))
             files = {name: path for name, path in outputs.items() if path.exists()}
             started = time.time()
-            verdicts = parity.after(files, plate, plate in overlap and trial == first)
+            tops = {name: int(row.get('part_tops') or 0) for name, row in rows}
+            verdicts = parity.after(files, plate, plate in overlap and trial == first, tops)
             print('parity took', round(time.time() - started), 'seconds', flush=True)
             for name, row in rows:
                 row['parity'] = verdicts.get(name, 'not checked')

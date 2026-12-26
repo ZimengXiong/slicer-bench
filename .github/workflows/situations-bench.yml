@@ -23,7 +23,7 @@ jobs:
           - {name: all, cases: fine_moon tree_arm functional_gearbox arachne_gridfinity classic_gridfinity}
         vm: [1, 2, 3, 4, 5]
     env:
-      SLICERS: dev low new orca bambu prusa cura
+      SLICERS: dev low prev old orca bambu prusa cura
       SKIP: 'classic_gridfinity:cura'
       OVERLAP: ${{ matrix.vm == 1 && matrix.shard.cases || '' }}
     steps:

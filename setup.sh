@@ -79,7 +79,6 @@ if [[ ${1:-} == --ci || ${1:-} == --slicers ]]; then
     start gladius GladiusSlicer/GladiusSlicer v0.3.0a gladius_slicer.tar.gz
 fi
 
-start new ZimengXiong/PancakeSlicer v0.6.0 PancakeSlicer-0.6.0-linux-x64.tar.gz
 start old ZimengXiong/PancakeSlicer v0.5.15 PancakeSlicer-0.5.15-linux-x64.tar.gz
 start orca OrcaSlicer/OrcaSlicer v2.5.4 OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage
 start bambu bambulab/BambuStudio v02.09.02.65 BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage

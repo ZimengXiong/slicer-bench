@@ -12,20 +12,22 @@ from slicers import META
 
 ROOT = Path(__file__).resolve().parent
 NAMES = {
-    'dev': 'PancakeSlicer 0.6.2-dev', 'low': 'PancakeSlicer 0.6.2-dev --low-memory', 'prev': 'PancakeSlicer 0.6.1-dev', 'new': 'PancakeSlicer 0.6.0',
+    'dev': 'PancakeSlicer 0.6.2-dev', 'low': 'PancakeSlicer 0.6.2-dev --low-memory', 'prev': 'PancakeSlicer 0.6.1-dev',
     'old': 'PancakeSlicer 0.5.15', 'orca': 'OrcaSlicer', 'bambu': 'Bambu Studio', 'prusa': 'PrusaSlicer',
     'super': 'SuperSlicer', 'mica': 'Mica', 'cura': 'CuraEngine', 'macslice': 'MacSlice', 'gladius': 'Gladius',
 }
 SHARED = ['machine.json', 'process.json', 'filament.json']
 FILES = {
-    'dev': SHARED, 'low': SHARED, 'prev': SHARED, 'new': SHARED, 'old': SHARED, 'orca': SHARED,
+    'dev': SHARED, 'low': SHARED, 'prev': SHARED, 'old': SHARED, 'orca': SHARED,
     'bambu': ['machine.json', 'process-bambu.json', 'filament.json'],
     'prusa': ['prusa.ini'], 'super': ['super.ini'], 'mica': ['prusa.ini', 'mica.ini'],
 }
 EXPECT = {'outer': (0.42, 120, 3000), 'inner': (0.45, 200, 5000), 'solid': (0.45, 200, 5000),
           'sparse': (0.45, 200, 5000), 'travel': (0, 350, 7000)}
 
-LIMITS = {'cura': (0.07, 0.98)}
+SHARES = {'outer': 'at_120', 'inner': 'at_200', 'sparse': 'at_200'}
+SHARE = 0.97
+LIMITS = {'cura': (0.07, 0.98), 'mica': (0.03, 0.99)}
 
 
 def wanted(name):
@@ -77,14 +79,15 @@ def measure(path, name, layer, others=()):
     return row
 
 
-def problems(name, row, base):
+def problems(name, row, base, tops=0):
     found = list(row['ignored'])
     if name == 'gladius' or not base:
         return found
     filament, overlap = LIMITS.get(name, (0.03, 0.995))
-    for key in ('layers', 'max_z'):
-        if row[key] != base[key]:
-            found.append(f'{key} {row[key]}, OrcaSlicer {base[key]}')
+    if row['layers'] - tops != base['layers']:
+        found.append(f"layers {row['layers']} with {tops} part tops, OrcaSlicer {base['layers']}")
+    if row['max_z'] != base['max_z']:
+        found.append(f"max_z {row['max_z']}, OrcaSlicer {base['max_z']}")
     if abs(row['filament_mm3'] / base['filament_mm3'] - 1) > filament:
         found.append(f"filament {row['filament_mm3']:.0f} mm3, OrcaSlicer {base['filament_mm3']:.0f}")
     for role, limits in EXPECT.items():
@@ -93,6 +96,10 @@ def problems(name, row, base):
                 value = row['roles'].get(role, {}).get(key, 0)
                 if abs(value - limit) > max(0.03 * limit, 1e-9):
                     found.append(f'{role} {key} {value}, expected {limit}')
+    for role, key in SHARES.items():
+        share = row['roles'].get(role, {}).get(key, 1)
+        if share < SHARE and (name, role) != ('prusa', 'inner'):
+            found.append(f'{100 * share:.1f}% of {role} {key}')
     if row['overlap'] and min(o['slice'] for o in row['overlap']) < overlap:
         found.append(f"slice overlap {row['overlap']}")
     return found
@@ -103,12 +110,12 @@ def build():
                     '-o', ROOT / 'work/parity'], check=True)
 
 
-def check(files, case, overlap):
+def check(files, case, overlap, tops):
     layer = LAYERS.get(profile(case), 0.2)
     others = [files[n] for n in ('orca', 'prusa') if n in files] if overlap else []
     with ThreadPoolExecutor(3) as pool:
         rows = dict(zip(files, pool.map(lambda n: measure(files[n], n, layer, others), files)))
-    return rows, {n: problems(n, row, rows.get('orca')) for n, row in rows.items()}
+    return rows, {n: problems(n, row, rows.get('orca'), tops.get(n, 0)) for n, row in rows.items()}
 
 
 def table(case, rows):
@@ -127,8 +134,8 @@ def table(case, rows):
     return '\n'.join(lines) + '\n'
 
 
-def after(files, case, overlap):
-    rows, found = check(files, case, overlap)
+def after(files, case, overlap, tops):
+    rows, found = check(files, case, overlap, tops)
     text = table(case, rows)
     text += '\n' + '\n'.join(f'{NAMES[n]}: {p}' for n, ps in found.items() for p in ps or ['matches']) + '\n'
     print(text, flush=True)

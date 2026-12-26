@@ -18,9 +18,9 @@ Every slicer gets the same print. PancakeSlicer, OrcaSlicer and Bambu Studio loa
 | Retraction | 0.8 mm at 30 mm/s for any travel over 1 mm and at each layer change |
 | Off | brim, skirt, supports, wipe, Z hop, arcs, scarf seam, ironing, elephant foot, thin wall and gap fill, slowing for overhangs, small loops or cooling, avoiding walls on travel, object labels |
 
-If a feature is missing from some slicers and the others can turn it off, it is off everywhere. The seam is at the back because all of the slicers except Gladius can put it there. Aligned seams change the speed ranking a lot, so the main README shows times for both.
+If a feature is missing from some slicers and the others can turn it off, it is off everywhere. The seam is at the back because all of the slicers except Gladius can put it there. Aligned seams change the speed ranking a lot, and the main README links to a run with them.
 
-`parity.py` checks the result. It reads the settings each slicer writes into its G-code and fails if one was ignored. Then it measures widths, speeds, accelerations, filament and shape from the moves themselves.
+`parity.py` checks the result. It reads the settings each slicer writes into its G-code and fails if one was ignored. Then it measures widths, speeds, accelerations, filament and shape from the moves themselves. [METHODOLOGY.md](../METHODOLOGY.md#checks) lists what it leaves out.
 
 ## Settings per test
 
@@ -41,6 +41,8 @@ Tree supports are the organic kind in every slicer: 30° threshold measured from
 - **MacSlice** has no Arachne. It uses fixed-width walls and fills what is left with gap fill, so its thin-wall and gap fill options stay on.
 - **Gladius** has one line width, no gyroid, no Arachne, no seam or bridge options. It runs with 0.45 mm lines and crossed straight infill at 40%.
 - **SuperSlicer** fills solid areas with slightly thinner lines and uses up to 1% less filament.
+- **PrusaSlicer** uses one speed for every wall loop shorter than about 41 mm. It is set to 120 mm/s, which is right for outer walls, so its small inner loops print at 120 and not at 200 mm/s.
+- **Mica** ends a part at its exact height with a thinner last layer when it stops between two layers.
 - **Mica** and **MacSlice** use 0.45 mm for the outer wall on the first layer.
 - **Cura** has no classic walls, so it is not in that test. PrusaSlicer, OrcaSlicer, Bambu Studio and PancakeSlicer are.
 

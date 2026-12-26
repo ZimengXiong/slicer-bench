@@ -37,6 +37,14 @@ struct Move {
 struct Weighted {
     std::vector<std::pair<float, float>> values;
     void add(double value, double weight) { values.emplace_back(value, weight); }
+    double share(double low, double high) const {
+        double total = 0, sum = 0;
+        for (auto &v : values) {
+            total += v.second;
+            if (v.first >= low && v.first <= high) sum += v.second;
+        }
+        return total ? sum / total : 0;
+    }
     double median() {
         if (values.empty()) return 0;
         std::sort(values.begin(), values.end());
@@ -51,7 +59,7 @@ struct Weighted {
 struct Print {
     std::vector<std::vector<Segment>> layers;
     std::array<double, ROLES> filament{}, length{};
-    std::array<Weighted, ROLES> width, speed, accel;
+    std::array<Weighted, ROLES> width, speed, accel, upper;
     std::map<int, int> heights;
     long moves = 0, arcs = 0, travels = 0, retractions = 0;
     double seconds = 0, top = 0;
@@ -216,6 +224,7 @@ Print load(const char *path) {
                 print.length[role] += flat;
                 print.width[role].add(delta * FILAMENT / flat / LAYER + LAYER * (1 - PI / 4), flat);
                 print.speed[role].add(feed, flat);
+                if (nz > 1.5 * LAYER) print.upper[role].add(feed, flat);
                 print.accel[role].add(accel, flat);
             } else if (flat > 0) {
                 ++chain;
@@ -356,8 +365,9 @@ int main(int argc, char **argv) {
     const char *comma = "";
     for (int role = 0; role < ROLES; ++role) {
         if (!own.length[role]) continue;
-        std::printf("%s\"%s\": {\"mm3\": %.1f, \"mm\": %.0f, \"width\": %.4f, \"speed\": %.1f, \"accel\": %.0f}", comma, NAMES[role],
-                    own.filament[role], own.length[role], own.width[role].median(), own.speed[role].median(), own.accel[role].median());
+        std::printf("%s\"%s\": {\"mm3\": %.1f, \"mm\": %.0f, \"width\": %.4f, \"speed\": %.1f, \"accel\": %.0f, \"at_120\": %.4f, \"at_200\": %.4f}", comma, NAMES[role],
+                    own.filament[role], own.length[role], own.width[role].median(), own.speed[role].median(), own.accel[role].median(),
+                    own.upper[role].share(116.4, 123.6), own.upper[role].share(194, 206));
         comma = ", ";
     }
     std::printf("}, \"overlap\": [");

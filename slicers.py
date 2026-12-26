@@ -5,7 +5,6 @@ from pathlib import Path
 import profiles
 
 ORIGINAL = {
-    "new": "0.6.0",
     "old": "0.5.15",
     "orca": "2.5.4",
     "bambu": "02.09.02.65",
@@ -82,7 +81,7 @@ def cura(model, output, env):
 
 
 def command(name, model, output, env):
-    if name in ("dev", "low", "prev", "new", "old"):
+    if name in ("dev", "low", "prev", "old"):
         args = pancake("dev" if name == "low" else name, model, output)
         return [args[0], "--low-memory", *args[1:]] if name == "low" else args
     if name == "cura":

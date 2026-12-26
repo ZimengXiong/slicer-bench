@@ -24,7 +24,7 @@ jobs:
           - {name: moon, cases: moon_tycho}
         vm: [1, 2, 3, 4, 5]
     env:
-      SLICERS: dev low new orca bambu prusa cura
+      SLICERS: dev low prev old orca bambu prusa cura
       SKIP: ''
       OVERLAP: ${{ matrix.vm == 1 && matrix.shard.cases || '' }}
     steps:

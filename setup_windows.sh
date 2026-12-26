@@ -26,7 +26,7 @@ start() {
 }
 start dev ZimengXiong/PancakeSlicer v0.6.2-dev PancakeSlicer-0.6.2-dev-win-x64.zip resources/engine
 start prev ZimengXiong/PancakeSlicer v0.6.1-dev PancakeSlicer-0.6.1-dev-win-x64.zip resources/engine
-start new ZimengXiong/PancakeSlicer v0.6.0 PancakeSlicer-0.6.0-win-x64.zip resources/engine
+start old ZimengXiong/PancakeSlicer v0.5.15 PancakeSlicer-0.5.15-win-x64.zip resources/engine
 start orca OrcaSlicer/OrcaSlicer v2.5.4 OrcaSlicer_Windows_V2.5.4_x64_portable.zip
 start prusa prusa3d/PrusaSlicer version_2.9.8 PrusaSlicer-2.9.8.zip
 start super supermerill/SuperSlicer 2.5.59.13 SuperSlicer_2.5.59.13_win64_240701.zip

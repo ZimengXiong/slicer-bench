@@ -21,7 +21,6 @@ PROGRAMS = {
     'dev': 'dev/resources/engine/nonplanar_slice_tool.exe',
     'low': 'dev/resources/engine/nonplanar_slice_tool.exe',
     'prev': 'prev/resources/engine/nonplanar_slice_tool.exe',
-    'new': 'new/resources/engine/nonplanar_slice_tool.exe',
     'old': 'old/resources/engine/nonplanar_slice_tool.exe',
     'orca': 'orca/orca-slicer.exe',
     'bambu': 'bambu/bambu-studio.exe',
@@ -149,7 +148,7 @@ if __name__ == '__main__':
             rows = [measure(plate, name, trial, position, machine, files) for position, name in enumerate(ORDER[offset:] + ORDER[:offset])]
             with ThreadPoolExecutor(3) as pool:
                 list(pool.map(lambda row: inspect(row, files, cases.folder(plate)), rows))
-            verdicts = parity.after(files, plate, plate in overlap)
+            verdicts = parity.after(files, plate, plate in overlap, {row['slicer']: int(row.get('part_tops') or 0) for row in rows})
             for row in rows:
                 row['parity'] = verdicts.get(row['slicer'], 'not checked')
                 if not row['valid'] or row['parity'] != 'ok':

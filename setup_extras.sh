@@ -46,8 +46,6 @@ install() {
         prev-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.1-dev/PancakeSlicer-0.6.1-dev-linux-x64.tar.gz ;;
         old-Darwin) fetch ZimengXiong/PancakeSlicer/releases/download/v0.5.15/PancakeSlicer-0.5.15-mac-arm64.zip ;;
         old-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.5.15/PancakeSlicer-0.5.15-linux-x64.tar.gz ;;
-        new-Darwin) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.0/PancakeSlicer-0.6.0-mac-arm64.zip ;;
-        new-Linux) fetch ZimengXiong/PancakeSlicer/releases/download/v0.6.0/PancakeSlicer-0.6.0-linux-x64.tar.gz ;;
         orca-Darwin) fetch OrcaSlicer/OrcaSlicer/releases/download/v2.5.4/OrcaSlicer_Mac_universal_V2.5.4.dmg ;;
         orca-Linux) fetch OrcaSlicer/OrcaSlicer/releases/download/v2.5.4/OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage ;;
         bambu-Darwin) fetch bambulab/BambuStudio/releases/download/v02.09.02.65/Bambu_Studio_v02.09.02.65-20261207204539.dmg ;;

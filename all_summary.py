@@ -3,17 +3,16 @@ import sys
 from pathlib import Path
 from statistics import geometric_mean, median
 
-PLATES = [1, 2, 3, 4, 5, 6]
-MEMORY_PLATES = [1, 2, 3, 4, 5, 6, 7]
+PLATES = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 TRIALS = {'ubuntu-24.04': 5, 'macos-15': 4, 'windows-latest': 5}
 TITLES = {'ubuntu-24.04': 'Linux x64 (ubuntu-24.04)', 'macos-15': 'macOS arm64 (macos-15)',
           'windows-latest': 'Windows x64 (windows-latest)'}
 NAMES = {
-    'dev': 'PancakeSlicer', 'low': 'PancakeSlicer', 'prev': 'PancakeSlicer', 'new': 'PancakeSlicer', 'old': 'PancakeSlicer', 'orca': 'OrcaSlicer',
+    'dev': 'PancakeSlicer', 'low': 'PancakeSlicer', 'prev': 'PancakeSlicer', 'old': 'PancakeSlicer', 'orca': 'OrcaSlicer',
     'prusa': 'PrusaSlicer', 'cura': 'CuraEngine', 'bambu': 'Bambu Studio', 'super': 'SuperSlicer',
 }
 COLUMNS = ['os', 'arch', 'cpu', 'cores', 'ram_gib', 'plate', 'slicer', 'version', 'format', 'trial', 'position',
-           'wall_s', 'cpu_s', 'peak_rss_kib', 'processes', 'steal_pct', 'layers', 'extrusion_z_count', 'max_print_z_mm',
+           'wall_s', 'cpu_s', 'peak_rss_kib', 'processes', 'steal_pct', 'layers', 'extrusion_z_count', 'part_tops', 'max_print_z_mm',
            'filament_mm3', 'reported_mm3', 'moves', 'parts', 'outside', 'half_turn', 'valid', 'parity', 'status', 'ratio', 'gcode_sha']
 DEV = 'PancakeSlicer 0.6.2-dev'
 
@@ -58,7 +57,8 @@ complete = True
 print('Ratio is wall time over PancakeSlicer 0.6.2-dev on the same VM, above 1 is slower.')
 print('Each plate is the median over VMs, with the lowest and highest VM in brackets.\n')
 for system, trials in TRIALS.items():
-    cells = [(p, t) for p in PLATES for t in range(1, trials + 1)]
+    cells = sorted({(int(r['plate']), int(r['trial'])) for r in rows if r['os'] == system})
+    full = all(sum(c[0] == p for c in cells) == trials for p in PLATES)
     ranked, dropped = [], []
     for name in dict.fromkeys(label(r) for r in rows if r['os'] == system):
         group = {c: runs[system, name, *c] for c in cells if (system, name, *c) in runs}
@@ -70,7 +70,7 @@ for system, trials in TRIALS.items():
             continue
         walls = [median(float(group[c]['wall_s']) for c in cells if c[0] == p) for p in PLATES]
         peaks = []
-        for p in MEMORY_PLATES:
+        for p in PLATES:
             values = [int(r['peak_rss_kib']) for r in rows if r['os'] == system and label(r) == name
                       and int(r['plate']) == p and good(r)]
             ran = any(r['os'] == system and label(r) == name and int(r['plate']) == p for r in rows)
@@ -84,16 +84,16 @@ for system, trials in TRIALS.items():
     ranked.sort(key=lambda x: x[0])
     print(f'## {TITLES[system]}\n')
     table(['#', 'Slicer', 'Geomean ratio', *(f'P{p} ratio' for p in PLATES), *(f'P{p} median s' for p in PLATES),
-           *(f'P{p} peak MiB' for p in MEMORY_PLATES), 'Valid'],
+           *(f'P{p} peak MiB' for p in PLATES), 'Valid'],
           [[i, line[0], f'{score:.3f}', *line[1:]] for i, (score, line) in enumerate(ranked, 1)])
     for line in dropped:
         print(line + ', left out\n')
     for p, t in cells:
         r = next((r for r in rows if r['os'] == system and (int(r['plate']), int(r['trial'])) == (p, t)), None)
         print(f"Plate {p} VM {t}: {r['cpu']}, {r['cores']} cores, {r['ram_gib']} GiB\n" if r else f'Plate {p} VM {t}: missing\n')
-    complete &= bool(ranked) and not dropped and all((system, DEV, *c) in runs for c in cells)
+    complete &= full and bool(ranked) and not dropped and all((system, DEV, *c) in runs for c in cells)
 for system in TRIALS:
-    for p in MEMORY_PLATES:
+    for p in PLATES:
         found = {}
         for r in rows:
             if r['os'] == system and int(r['plate']) == p and r.get('gcode_sha'):

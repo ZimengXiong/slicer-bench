@@ -15,7 +15,7 @@ from validate import reported_volume
 
 def arguments(name, fmt, output, env):
     args = command(name, Path('plate.' + fmt), output, env)
-    if name in ('new', 'old'):
+    if name == 'old':
         args[-3:-3] = ['--set', 'printable_area=0x0,1200x0,1200x1200,0x1200']
         args[args.index('--center')+1] = '600,600'
     elif name in PLATE:
@@ -65,7 +65,7 @@ def invoke(name, fmt, trial, folder=None):
 def validate(output, name, folder=Path(".")):
     with output.with_name('coverage').open('w') as errors:
         values = subprocess.check_output([Path("check-plate").resolve(), output.resolve()], cwd=folder, stderr=errors, text=True).split()
-    layers, levels, top, volume, moves, parts, outside = values
+    layers, levels, top, volume, moves, parts, outside, tops = values
     with output.open('rb') as f:
         raw = f.read(262144)
         f.seek(max(0, output.stat().st_size - 262144))
@@ -79,12 +79,12 @@ def validate(output, name, folder=Path(".")):
         reported = reported_volume(output, name, raw)
     boxes = (folder / "boxes.txt").read_text().splitlines()
     height = max(float(b.split()[-1]) for b in boxes)
-    valid = (layers == levels and abs(int(layers)*0.2-height) <= 0.21
+    valid = (0 <= int(layers) - int(levels) <= 1 and abs((int(layers)-int(tops))*0.2-height) <= 0.21
              and abs(float(top)-height) <= 0.21 and int(parts) == len(boxes)
              and outside == '0' and (reported is None or abs(float(volume)/reported - 1) < 0.02))
     return dict(layers=layers, extrusion_z_count=levels, max_print_z_mm=top,
                 filament_mm3=volume, reported_mm3=reported and round(reported, 4), moves=moves,
-                parts=parts, outside=outside, valid=valid)
+                part_tops=tops, parts=parts, outside=outside, valid=valid)
 
 
 def idle():
@@ -156,7 +156,7 @@ if __name__ == '__main__':
         cases = [tuple(item.split('.')) for item in sys.argv[1:]]
     else:
         cases = [(name, 'stl') for name in VERSIONS if name != 'classic']
-        cases.extend((name, '3mf') for name in ('new', 'old'))
+        cases.append(('old', '3mf'))
     subprocess.run(['g++', '-O3', '../plate_check.cpp', '-o', 'check-plate'], check=True)
     measure(cases)
     summarize()

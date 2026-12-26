@@ -78,11 +78,15 @@ int main(int argc, char **argv) {
             if (n+1 == boxes.size()) ++outside;
         }
     }
-    int covered = 0;
+    int covered = 0, tops = 0;
+    for (int z : heights) {
+        double height = z / 1000., grid = std::round(height / layer) * layer;
+        if (std::abs(height - grid) > 0.0005 && std::any_of(boxes.begin(), boxes.end(), [&](const Box &b) { return std::abs(b.height - height) < 0.001; })) ++tops;
+    }
     for (auto &part : boxes) {
         if (part.moves > 10 && std::abs(part.printed - part.height) <= layer + 0.01) ++covered;
         else std::cerr << &part-boxes.data()+1 << " " << part.height << " " << part.printed << " " << part.moves << "\n";
     }
-    std::printf("%d %zu %.3f %.6f %d %d %d\n", layers ? layers : int(heights.size()), heights.size(),
-        heights.empty() ? 0 : *heights.rbegin()/1000., length*std::acos(-1.)*0.875*0.875, moves, covered, outside);
+    std::printf("%d %zu %.3f %.6f %d %d %d %d\n", layers ? layers : int(heights.size()), heights.size(),
+        heights.empty() ? 0 : *heights.rbegin()/1000., length*std::acos(-1.)*0.875*0.875, moves, covered, outside, tops);
 }
