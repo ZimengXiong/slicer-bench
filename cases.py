@@ -2,9 +2,9 @@ import hashlib
 import json
 import random
 import struct
+import subprocess
 import sys
 import time
-import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -33,10 +33,9 @@ def download(name):
     item = MODELS[name]
     for delay in (2, 5, 10, 20, 30, 40, None):
         try:
-            with urllib.request.urlopen(item['url'], timeout=60) as response:
-                data = response.read()
+            data = subprocess.run(['curl', '-fsSL', '--max-time', '60', item['url']], check=True, stdout=subprocess.PIPE).stdout
             break
-        except OSError as error:
+        except subprocess.CalledProcessError as error:
             print(name, repr(error), flush=True)
             if delay is None:
                 raise RuntimeError(f'{name}: {error!r}') from None

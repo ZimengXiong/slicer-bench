@@ -1,113 +1,163 @@
-# Voron 2.4 slicing benchmark
+# Slicer benchmark
 
-Slicing time and peak memory on GitHub's Linux, macOS and Windows runners, using parts from the [Voron 2.4](https://github.com/VoronDesign/Voron-2/tree/7b32e405f0719881cca782500c822e01e3b16bf2/STLs).
+Slicing time and peak memory of eleven slicer builds on GitHub's public runners. Every model is public, and every slicer gets the same print settings.
 
 *Note: I am affiliated with PancakeSlicer*
 
-All numbers below come from [this GitHub Actions run](https://github.com/ZimengXiong/slicer-bench/actions/runs/51736678659). The logs, results and the Linux and macOS G-code are attached to it. GitHub deletes them after a while, so the results are also in [speed-and-memory.csv](speed-and-memory.csv).
+The numbers come from four GitHub Actions runs on the same commit:
 
-## Slicing time
+- [`single-part-bench`](https://github.com/ZimengXiong/slicer-bench/actions/runs/51872767295): six single parts, 10 trials
+- [`speed-mem-bench`](https://github.com/ZimengXiong/slicer-bench/actions/runs/51872767290): Voron 2.4 plates on Linux, macOS and Windows, 5, 4 and 5 trials
+- [`xl-stress-bench`](https://github.com/ZimengXiong/slicer-bench/actions/runs/51872767354): a full 350 × 350 mm plate and a 4× 3DBenchy, 5 trials
+- [`situations-bench`](https://github.com/ZimengXiong/slicer-bench/actions/runs/51872767584): fine layers, tree supports, a functional part and both wall types, 5 trials
 
-<img src="charts/speed.png" width="600" alt="Slicing time on Linux, macOS and Windows">
+One of the ten `single-part-bench` machines ran out of time because its model download stalled, so that job was started again in the same run.
 
-Time relative to PancakeSlicer 0.6.1-dev on plates 1, 2 and 4. Lower is faster.
+GitHub deletes run files after a while, so the results are also in [results](results). Times are relative to PancakeSlicer 0.6.2-dev on the same machine, and lower is faster. 1 MB is 1024 × 1024 bytes. An empty cell means that slicer was not run there. [METHODOLOGY.md](METHODOLOGY.md) has the exact versions, checks and method.
 
-| Slicer | Linux | macOS | Windows |
-| --- | ---: | ---: | ---: |
-| PancakeSlicer 0.6.1-dev | 1.00× | 1.00× | 1.00× |
-| PancakeSlicer 0.6.1-dev `--low-memory` | 1.07× | 1.16× | 1.04× |
-| PancakeSlicer 0.6.0 | 1.89× | 2.03× | 1.45× |
-| OrcaSlicer 2.5.4 | 2.17× | 2.25× | 1.56× |
-| CuraEngine 5.14.1 | 2.15× | 2.40× | 1.96× |
-| PancakeSlicer 0.5.15 | 2.37× | 2.56× | 1.84× |
-| Gladius 0.3.0a | 2.31× | | |
-| Bambu Studio 02.09.02.65 | 2.56× | 2.98× | 2.04× |
-| Mica ff33da4 | 2.51× | 2.55× | |
-| PrusaSlicer 2.8.1 (2.9.8 on macOS) | 2.81× | 3.30× | 2.09× |
-| SuperSlicer 2.5.59.13 | 3.36× | 3.32× | 3.07× |
-| MacSlice 6185076 | | 6.56× | |
+## Voron 2.4 plates
 
-An empty cell means we didn't run that slicer on that system.
+<img src="charts/plates-speed.png" width="600" alt="Slicing time on Linux, macOS and Windows">
 
-### With aligned seams
-
-The seam is at the back in the results above, because that is the one position all of them share except Gladius. Most slicers default to aligned seams, which take PrusaSlicer, OrcaSlicer and Bambu Studio much longer to place. CuraEngine has no aligned seam and uses the sharpest corner here. These are the times [with aligned seams](https://github.com/ZimengXiong/slicer-bench/actions/runs/51738250365):
+Geometric mean of plates 1 to 6:
 
 | Slicer | Linux | macOS | Windows |
 | --- | ---: | ---: | ---: |
-| PancakeSlicer 0.6.1-dev | 1.00× | 1.00× | 1.00× |
-| PancakeSlicer 0.6.1-dev `--low-memory` | 1.09× | 1.12× | 1.10× |
-| CuraEngine 5.14.1 | 1.85× | 2.02× | 1.73× |
-| Gladius 0.3.0a | 1.92× | | |
-| PancakeSlicer 0.6.0 | 2.43× | 2.73× | 1.92× |
-| SuperSlicer 2.5.59.13 | 2.94× | 3.04× | 2.84× |
-| OrcaSlicer 2.5.4 | 3.37× | 4.07× | 2.31× |
-| Bambu Studio 02.09.02.65 | 3.40× | 4.45× | 2.91× |
-| Mica ff33da4 | 3.43× | 3.65× | |
-| PrusaSlicer 2.8.1 (2.9.8 on macOS) | 3.57× | 4.47× | 3.08× |
-| PancakeSlicer 0.5.15 | 3.99× | 3.95× | 3.65× |
-| MacSlice 6185076 | | 5.83× | |
+| PancakeSlicer 0.6.1-dev | 0.91× | 1.00× | 1.22× |
+| PancakeSlicer 0.6.2-dev | 1.00× | 1.00× | 1.00× |
+| PancakeSlicer 0.6.2-dev `--low-memory` | 1.13× | 1.27× | 1.14× |
+| PancakeSlicer 0.6.0 | 1.68× | 2.05× | 1.77× |
+| Gladius 0.3.0a | 1.77× |  |  |
+| OrcaSlicer 2.5.4 | 1.95× | 2.31× | 1.97× |
+| CuraEngine 5.14.1 | 2.15× | 2.36× | 2.60× |
+| Mica ff33da4 | 2.27× | 2.45× |  |
+| Bambu Studio 02.09.02.65 | 2.40× | 2.84× | 2.59× |
+| PrusaSlicer 2.9.8 | 2.47× | 3.09× | 2.65× |
+| SuperSlicer 2.5.59.13 | 3.05× | 2.98× | 3.95× |
+| MacSlice 6185076 |  | 6.20× |  |
 
-## Peak memory
+<img src="charts/plates-memory.png" width="600" alt="Peak memory on Linux, macOS and Windows">
 
-<img src="charts/memory.png" width="600" alt="Peak memory on Linux, macOS and Windows">
-
-Plate 7, which has 28 parts. One run per slicer and system. 1 MB here is 1024 × 1024 bytes.
+Peak memory on plate 7, which has 28 parts:
 
 | Slicer | Linux | macOS | Windows |
 | --- | ---: | ---: | ---: |
-| PancakeSlicer 0.6.1-dev `--low-memory` | 259 MB | 287 MB | 268 MB |
-| PancakeSlicer 0.6.1-dev | 417 MB | 529 MB | 485 MB |
-| CuraEngine 5.14.1 | 825 MB | 872 MB | 545 MB |
-| SuperSlicer 2.5.59.13 | 929 MB | 1,177 MB | 1,082 MB |
-| Gladius 0.3.0a | 1,297 MB | | |
-| PrusaSlicer 2.8.1 (2.9.8 on macOS) | 1,804 MB | 1,929 MB | 1,544 MB |
-| PancakeSlicer 0.6.0 | 1,751 MB | 1,816 MB | 1,691 MB |
-| MacSlice 6185076 | | 1,951 MB | |
-| PancakeSlicer 0.5.15 | 2,169 MB | 2,033 MB | 2,133 MB |
-| Bambu Studio 02.09.02.65 | 2,163 MB | 2,379 MB | 1,990 MB |
-| OrcaSlicer 2.5.4 | 2,969 MB | 2,532 MB | 2,867 MB |
+| PancakeSlicer 0.6.1-dev | 421 MB | 526 MB | 492 MB |
+| PancakeSlicer 0.6.2-dev `--low-memory` | 484 MB | 546 MB | 501 MB |
+| PancakeSlicer 0.6.2-dev | 641 MB | 811 MB | 739 MB |
+| CuraEngine 5.14.1 | 834 MB | 870 MB | 544 MB |
+| SuperSlicer 2.5.59.13 | 927 MB | 1,181 MB | 1,085 MB |
+| Gladius 0.3.0a | 1,299 MB |  |  |
+| PancakeSlicer 0.6.0 | 1,756 MB | 1,815 MB | 1,698 MB |
+| PrusaSlicer 2.9.8 | 1,794 MB | 1,946 MB | 1,556 MB |
+| MacSlice 6185076 |  | 2,074 MB |  |
+| Bambu Studio 02.09.02.65 | 2,227 MB | 2,437 MB | 2,000 MB |
+| OrcaSlicer 2.5.4 | 2,993 MB | 3,100 MB | 2,871 MB |
 
-Mica is missing because its plate 7 G-code stopped short of the full height in a test run on macOS, so we left it out of this plate on every system. Memory for plates 1, 2 and 4 is in the CSV.
+The previous dev build, 0.6.1-dev, is still 9% faster than 0.6.2-dev on Linux, and it uses less memory on all three systems.
+
+## Single parts
+
+<img src="charts/single-parts-and-xl.png" width="600" alt="Slicing time of single parts and the XL plate">
+
+Two walls and 15% gyroid infill, on Linux:
+
+| Slicer | All | 3DBenchy | Pi 4 case | Prusa MINI Z bottom | Gridfinity 5×3 | NEMA 23 gearbox | Moon crater |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| PancakeSlicer 0.6.2-dev | 1.00× | 1.00× | 1.00× | 1.00× | 1.00× | 1.00× | 1.00× |
+| PancakeSlicer 0.6.2-dev `--low-memory` | 1.05× | 1.03× | 1.06× | 1.06× | 1.06× | 1.03× | 1.03× |
+| CuraEngine 5.14.1 | 1.44× | 1.01× | 1.66× | 1.89× | 2.21× | 1.49× | 0.84× |
+| PancakeSlicer 0.6.0 | 1.68× | 1.76× | 1.64× | 1.87× | 1.83× | 1.37× | 1.65× |
+| OrcaSlicer 2.5.4 | 1.93× | 1.61× | 1.93× | 1.87× | 2.42× | 1.87× | 1.98× |
+| Bambu Studio 02.09.02.65 | 3.08× | 3.54× | 2.47× | 2.75× | 3.56× | 2.49× | 3.98× |
+| PrusaSlicer 2.9.8 | 3.75× | 4.95× | 2.72× | 3.81× | 3.90× | 2.46× | 5.68× |
+
+Peak memory:
+
+| Slicer | 3DBenchy | Pi 4 case | Prusa MINI Z bottom | Gridfinity 5×3 | NEMA 23 gearbox | Moon crater |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PancakeSlicer 0.6.2-dev `--low-memory` | 92 MB | 74 MB | 179 MB | 157 MB | 225 MB | 652 MB |
+| PancakeSlicer 0.6.2-dev | 97 MB | 84 MB | 180 MB | 189 MB | 221 MB | 673 MB |
+| CuraEngine 5.14.1 | 80 MB | 66 MB | 244 MB | 212 MB | 282 MB | 721 MB |
+| PancakeSlicer 0.6.0 | 133 MB | 84 MB | 284 MB | 294 MB | 544 MB | 1,801 MB |
+| Bambu Studio 02.09.02.65 | 178 MB | 132 MB | 345 MB | 367 MB | 649 MB | 1,946 MB |
+| PrusaSlicer 2.9.8 | 261 MB | 117 MB | 675 MB | 374 MB | 1,018 MB | 1,849 MB |
+| OrcaSlicer 2.5.4 | 224 MB | 163 MB | 493 MB | 521 MB | 852 MB | 2,977 MB |
+
+Only CuraEngine beats PancakeSlicer 0.6.2-dev anywhere in these tests: on the Moon crater at 0.84× and on the 4× 3DBenchy at 0.95×.
+
+## XL plate
+
+53 Voron parts packed into 344 × 344 mm, and a 3DBenchy at 400%, on Linux:
+
+| Slicer | XL plate | time | memory | 4× 3DBenchy | time | memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PancakeSlicer 0.6.2-dev | 1.00× | 14.2 s | 940 MB | 1.00× | 12.2 s | 779 MB |
+| PancakeSlicer 0.6.2-dev `--low-memory` | 1.13× | 17.5 s | 695 MB | 1.17× | 13.7 s | 642 MB |
+| PancakeSlicer 0.6.0 | 1.81× | 26.7 s | 2,582 MB | 1.44× | 16.5 s | 2,750 MB |
+| OrcaSlicer 2.5.4 | 2.16× | 31.1 s | 4,302 MB | 1.39× | 16.0 s | 4,591 MB |
+| PrusaSlicer 2.9.8 | 2.59× | 37.6 s | 2,136 MB | 1.65× | 19.0 s | 2,948 MB |
+| Bambu Studio 02.09.02.65 | 2.68× | 40.0 s | 3,210 MB | 1.74× | 20.0 s | 3,286 MB |
+| CuraEngine 5.14.1 | 5.24× | 79.4 s | 1,125 MB | 0.95× | 10.9 s | 737 MB |
+
+## Print situations
+
+<img src="charts/situations.png" width="600" alt="Slicing time for fine layers, tree supports, a functional part and both wall types">
+
+On Linux. CuraEngine has no classic walls.
+
+| Slicer | 0.12 mm layers | Tree supports | 4 walls, 40% | Arachne walls | Classic walls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PancakeSlicer 0.6.2-dev | 1.00× | 1.00× | 1.00× | 1.00× | 1.00× |
+| PancakeSlicer 0.6.2-dev `--low-memory` | 1.04× | 1.07× | 1.06× | 1.05× | 1.04× |
+| PancakeSlicer 0.6.0 | 1.61× | 1.54× | 1.46× | 1.80× | 1.47× |
+| OrcaSlicer 2.5.4 | 1.93× | 1.84× | 1.72× | 2.36× | 1.97× |
+| CuraEngine 5.14.1 | 1.04× | 5.47× | 1.37× | 2.13× |  |
+| Bambu Studio 02.09.02.65 | 3.52× | 3.26× | 2.27× | 3.22× | 1.74× |
+| PrusaSlicer 2.9.8 | 4.30× | 2.32× | 2.23× | 3.72× | 2.10× |
+
+Peak memory:
+
+| Slicer | 0.12 mm layers | Tree supports | 4 walls, 40% | Arachne walls | Classic walls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PancakeSlicer 0.6.2-dev `--low-memory` | 829 MB | 451 MB | 301 MB | 156 MB | 162 MB |
+| PancakeSlicer 0.6.2-dev | 828 MB | 450 MB | 363 MB | 190 MB | 196 MB |
+| CuraEngine 5.14.1 | 909 MB | 762 MB | 375 MB | 212 MB |  |
+| PancakeSlicer 0.6.0 | 2,598 MB | 1,172 MB | 888 MB | 288 MB | 296 MB |
+| PrusaSlicer 2.9.8 | 3,162 MB | 1,060 MB | 1,347 MB | 378 MB | 354 MB |
+| Bambu Studio 02.09.02.65 | 3,005 MB | 1,507 MB | 1,093 MB | 371 MB | 344 MB |
+| OrcaSlicer 2.5.4 | 4,273 MB | 1,749 MB | 1,373 MB | 520 MB | 529 MB |
 
 ## Do they slice the same print?
 
-Yes, as closely as each slicer allows. All of them use the settings in [configs](configs), and PancakeSlicer and OrcaSlicer load the same files. [configs/README.md](configs/README.md) lists every setting, what the benchmark used before, and what can't be matched.
+Yes, as closely as each slicer allows. All 1,659 slices passed the checks for size, missing parts, filament, line widths, speeds and accelerations.
 
-Before this, each slicer kept its own line widths and speeds. OrcaSlicer and Bambu Studio also ran without a filament profile, which held them to 2 mm³/s.
+| Plate 1 on Linux | Filament | Print time | Outer wall | Printing moves | Same shape as Orca |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PancakeSlicer 0.6.2-dev | 174.3 g | 6h 30m | 0.42 mm | 1,647,807 | 100.0% |
+| PancakeSlicer 0.6.0 | 174.3 g | 6h 54m | 0.42 mm | 1,175,756 | 100.0% |
+| OrcaSlicer | 174.1 g | 6h 51m | 0.42 mm | 1,173,424 | 100.0% |
+| Bambu Studio | 174.1 g | 6h 55m | 0.42 mm | 1,180,059 | 100.0% |
+| PrusaSlicer | 174.4 g | 6h 26m | 0.42 mm | 1,033,355 | 100.0% |
+| SuperSlicer | 172.4 g | 6h 52m | 0.42 mm | 1,226,503 | 100.0% |
+| Mica | 174.3 g | 6h 31m | 0.42 mm | 1,030,397 | 100.0% |
+| CuraEngine | 169.3 g | 6h 15m | 0.42 mm | 1,132,920 | 99.8% |
+| Gladius | 170.7 g | 5h 34m | 0.45 mm | 754,321 | 97.2% |
 
-| Plate 1 | Filament | was | Print time | was | Outer wall | was | Same shape as Orca |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| PancakeSlicer | 174.3 g | 164.1 g | 6h 54m | 6h 55m | 0.42 mm | 0.39 mm | 100.0% |
-| OrcaSlicer | 174.1 g | 171.5 g | 6h 52m | 21h 50m | 0.42 mm | 0.45 mm | 100.0% |
-| Bambu Studio | 174.1 g | 169.0 g | 6h 55m | 23h 29m | 0.42 mm | 0.40 mm | 100.0% |
-| PrusaSlicer | 174.4 g | 177.0 g | 6h 28m | 15h 27m | 0.42 mm | 0.45 mm | 100.0% |
-| Mica | 174.3 g | 173.3 g | 6h 31m | 5h 31m | 0.42 mm | 0.45 mm | 100.0% |
-| SuperSlicer | 172.4 g | 168.1 g | 6h 52m | 13h 01m | 0.42 mm | 0.42 mm | 100.0% |
-| MacSlice | 173.9 g | 169.3 g | 6h 49m | 9h 59m | 0.42 mm | 0.41 mm | 99.9% |
-| CuraEngine | 169.3 g | 170.0 g | 6h 16m | 14h 39m | 0.42 mm | 0.44 mm | 99.8% |
-| Gladius | 170.7 g | 170.7 g | 5h 34m | 9h 44m | 0.45 mm | 0.45 mm | 97.2% |
+Print time comes from one motion planner that reads every file. PancakeSlicer 0.6.2-dev writes more moves because it eases into corners, and we found no setting that turns this off. CuraEngine and Gladius miss a few features, which [configs/README.md](configs/README.md) lists along with every setting.
 
-Print time comes from one motion planner that reads every file, because each slicer's own estimate works differently. The last column compares the outline of every layer with OrcaSlicer's. Plates 2 and 4 look much the same, and the tables for all three systems are in the run.
-
-CuraEngine uses less filament because it can't add solid infill on slopes. Gladius has no gyroid infill, so it prints crossed straight lines.
-
-All PancakeSlicer versions, with and without `--low-memory`, write exactly the same G-code commands. This held for every plate on every system. The commands do differ slightly between Linux, macOS and Windows.
-
-## Method
-
-**What we slice.** We packed the 155 Voron STL files onto nine 350 mm plates and use four of them. Every slicer gets the same settings: 0.20 mm layers, 0.42 mm outer walls, 0.45 mm for everything else, four walls, four top and bottom layers and 40% gyroid infill.
-
-**Why ratios.** GitHub gives each job a random machine, and some have much faster CPUs than others. Seconds from two jobs can't be compared. So each machine slices the same plate with every slicer, one after another, and we divide each time by PancakeSlicer 0.6.1-dev's time on that machine.
-
-**Time.** Each slicer first slices one small part, untimed. Then we time the whole program from start to exit. The slicer order changes between machines and plates. Each plate runs on three machines for Linux and Windows, and two for macOS. We take the median ratio for each plate, then the geometric mean of the three plates.
-
-**Memory.** We record the most physical memory the slicer used at any moment, as reported by the system: `ru_maxrss` on Linux and macOS, `PeakWorkingSetSize` on Windows. Before each job we check this with a small program that fills 300 MB. It reads about 310 MB on all three systems.
-
-**Checks.** For every file we check the layer count, the print height, that every part is there at its full height, and that nothing is printed outside the parts. We also add up the extruded filament and compare it with what the slicer reports. All 368 slices in this run passed. [parity.py](parity.py) also stops the run if a slicer ignores a setting, or if its widths, speeds, filament or shape drift from the others.
+The seam is at the back because that is the one position they share, except Gladius. It affects the ranking. In [an earlier run with aligned seams](https://github.com/ZimengXiong/slicer-bench/actions/runs/51738250365), PrusaSlicer, OrcaSlicer and Bambu Studio took much longer compared to the others.
 
 ## Run it
 
-Fork the repo and start `speed-mem-bench` from the Actions tab. It takes about 10 minutes, or about 17 the first time. The workflow is in [speed-mem-bench.yml](.github/workflows/speed-mem-bench.yml).
+Fork the repo, open the Actions tab and start any of the four workflows. Each takes 10 to 30 minutes. To slice one model on your own Linux machine:
 
-The older test, which sliced all 155 files one at a time on a Ryzen 9 9950X, is in [results.csv](results.csv).
+```bash
+bash setup.sh --kit
+bash setup_extras.sh --build prusa
+bash setup_extras.sh dev new orca bambu prusa cura
+python3 cases.py benchy
+python3 extras.py 1 dev,new,orca,bambu,prusa,cura benchy
+```
+
+The names of the models and tests are in [cases.json](cases.json). The older test, which sliced all 155 Voron files one at a time on a Ryzen 9 9950X, is in [results.csv](results.csv).

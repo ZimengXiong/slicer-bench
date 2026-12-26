@@ -39,6 +39,8 @@ CuraEngine and MacSlice read one STL with all parts in it. The others read the s
 
 GitHub gives each job a random machine, and some are much faster than others. Seconds from two jobs can't be compared. So each machine slices the same model with every slicer, one after another, and we divide each time by PancakeSlicer 0.6.2-dev's time in the same pass. The results show the median of those ratios. With several models, it is the geometric mean of the medians.
 
+The charts and result files also give seconds. Those are medians over different machines, so they can disagree slightly with the ratios. The ratios are the fair comparison.
+
 We time the whole program from start to exit. Each slicer first slices one small part, untimed. The order changes between passes. The checks run after all slicers have finished a model, never during a timed slice.
 
 The Voron ranking uses plates 1 to 6. Mica's plate 7 stops at 34.0 of 34.4 mm, so Mica is not run there, and plate 7 is reported on its own.
