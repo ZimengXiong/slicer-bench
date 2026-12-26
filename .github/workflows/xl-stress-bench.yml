@@ -1,0 +1,72 @@
+name: xl-stress-bench
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/v062-mega-bench]
+    paths: [.github/workflows/xl-stress-bench.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: xl-stress-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    name: ${{ matrix.shard.name }} vm ${{ matrix.vm }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - {name: plate, cases: xl_plate}
+          - {name: benchy, cases: xl_benchy}
+        vm: [1, 2, 3, 4, 5]
+    env:
+      SLICERS: dev low new orca bambu prusa cura
+      SKIP: ''
+      OVERLAP: ${{ matrix.vm == 1 && matrix.shard.cases || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the models
+        run: |
+          bash setup.sh --kit
+          python3 cases.py ${{ matrix.shard.cases }}
+      - uses: ./.github/actions/linux
+        with:
+          slicers: ${{ env.SLICERS }}
+      - name: Benchmark
+        run: |
+          python3 extras.py ${{ matrix.vm }} "${SLICERS// /,}" ${{ matrix.shard.cases }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: bench-${{ matrix.shard.name }}-${{ matrix.vm }}
+          path: |
+            work/extras.csv
+            work/parity.md
+            work/parity.json
+
+  aggregate:
+    needs: bench
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bench-*
+          path: results
+      - name: Summarize
+        shell: bash
+        run: python3 case_summary.py results xl-stress-bench | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: xl-stress-bench
+          path: xl-stress-bench.csv

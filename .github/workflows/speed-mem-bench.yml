@@ -3,7 +3,8 @@ name: speed-mem-bench
 on:
   workflow_dispatch:
   push:
-    branches: [ci/apples-to-apples-configs]
+    branches: [ci/v062-mega-bench]
+    paths: [.github/workflows/speed-mem-bench.yml]
 
 permissions:
   contents: read
@@ -40,31 +41,27 @@ jobs:
     needs: build
     if: ${{ !cancelled() }}
     runs-on: ${{ matrix.job.os }}
-    timeout-minutes: 25
+    timeout-minutes: 32
     env:
       SLICERS: ${{ matrix.job.slicers }}
-      KEEP: ${{ matrix.job.keep }}
+      OVERLAP: ${{ matrix.job.overlap }}
+      SKIP: '7:mica'
+      KEEP: 1
     strategy:
       fail-fast: false
       matrix:
         job:
-          - {os: ubuntu-24.04, name: vm 1, trial: 1, plates: 1 2 4, slicers: &linux dev low new old orca prusa bambu super cura mica gladius}
-          - {os: ubuntu-24.04, name: vm 2, trial: 2, plates: 1 2 4, slicers: *linux}
-          - {os: ubuntu-24.04, name: vm 3, trial: 3, plates: 1 2 4, slicers: *linux}
-          - {os: ubuntu-24.04, name: memory a, trial: 11, plates: 7, slicers: dev low new old}
-          - {os: ubuntu-24.04, name: memory b, trial: 12, plates: 7, slicers: orca prusa bambu super cura gladius}
-          - {os: ubuntu-24.04, name: gcode, trial: 21, plates: 1 2 4, slicers: *linux, keep: 1}
-          - {os: macos-15, name: vm 1, trial: 1, plates: 1 2 4, slicers: &mac dev low new old orca prusa bambu super cura mica macslice}
-          - {os: macos-15, name: vm 2, trial: 2, plates: 1 2 4, slicers: *mac}
-          - {os: macos-15, name: memory a, trial: 11, plates: 7, slicers: dev low new macslice}
-          - {os: macos-15, name: memory b, trial: 12, plates: 7, slicers: orca bambu cura}
-          - {os: macos-15, name: memory c, trial: 13, plates: 7, slicers: old prusa super}
-          - {os: macos-15, name: gcode, trial: 21, plates: 1 2 4, slicers: *mac, keep: 1}
+          - {os: ubuntu-24.04, name: vm 1, trial: 1, overlap: 1 2, slicers: &linux dev low prev new orca prusa bambu super cura mica gladius}
+          - {os: ubuntu-24.04, name: vm 2, trial: 2, overlap: 3, slicers: *linux}
+          - {os: ubuntu-24.04, name: vm 3, trial: 3, overlap: 4, slicers: *linux}
+          - {os: ubuntu-24.04, name: vm 4, trial: 4, overlap: 5 6, slicers: *linux}
+          - {os: ubuntu-24.04, name: vm 5, trial: 5, overlap: 7, slicers: *linux}
+          - {os: macos-15, name: vm 1, trial: 1, overlap: 1 2, slicers: &mac dev low prev new orca prusa bambu super cura mica macslice}
+          - {os: macos-15, name: vm 2, trial: 2, overlap: 3 4, slicers: *mac}
+          - {os: macos-15, name: vm 3, trial: 3, overlap: 5 6, slicers: *mac}
+          - {os: macos-15, name: vm 4, trial: 4, overlap: 7, slicers: *mac}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26.15.1
       - uses: actions/cache/restore@v6
         with:
           path: work/mica-built
@@ -74,79 +71,55 @@ jobs:
         with:
           path: work/macslice-built
           key: macslice-${{ matrix.job.os }}-1
-      - name: Set up
+      - name: Pack the plates
         run: |
-          (
-            [[ $RUNNER_OS == Linux ]] || exit 0
-            sudo apt-get update -q
-            sudo apt-get install -qy --no-install-recommends libwebkit2gtk-4.1-0 libgtk-3-0t64 libgtk2.0-0t64 libopengl0 libegl1 libgl1 libglu1-mesa libsoup-3.0-0 libmspack0t64 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 libwayland-egl1 libwayland-server0 libsecret-1-0 libpython3.12t64 libsm6 libice6 libdbus-1-3 xvfb
-            echo "apt done $SECONDS"
-          ) &
-          apt=$!
-          (
-            bash setup.sh --kit
-            python3 pack.py --nine ${{ matrix.job.plates }}
-            cd work
-            shasum -a 256 -c --ignore-missing ../plates.sha256
-            echo "plates done $SECONDS"
-          ) &
-          plates=$!
-          bash setup_extras.sh $SLICERS
-          wait $apt
-          wait $plates
-          df -h .
+          bash setup.sh --kit
+          python3 pack.py --nine 1 2 3 4 5 6 7
+          cd work
+          shasum -a 256 -c --ignore-missing ../plates.sha256
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/linux
+        with:
+          slicers: ${{ matrix.job.slicers }}
+      - if: runner.os == 'macOS'
+        run: bash setup_extras.sh $SLICERS
       - name: Benchmark
-        run: |
-          if [[ $RUNNER_OS == Linux ]]; then
-            Xvfb :99 -screen 0 1280x1024x24 >/dev/null 2>&1 &
-            export DISPLAY=:99
-          fi
-          python3 extras.py ${{ matrix.job.trial }} "${SLICERS// /,}" ${{ matrix.job.plates }}
+        run: python3 extras.py ${{ matrix.job.trial }} "${SLICERS// /,}" 1 2 3 4 5 6 7
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: bench-${{ matrix.job.os }}-${{ matrix.job.trial }}
-          path: work/extras.csv
-      - name: Compare G-code
-        if: ${{ !cancelled() && matrix.job.keep }}
-        shell: bash
-        run: python3 parity.py work/keep | tee -a "$GITHUB_STEP_SUMMARY"
-      - if: ${{ !cancelled() && matrix.job.keep }}
-        run: zstd -T0 -q work/keep/*.gcode && ls -l work/keep
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && matrix.job.keep }}
-        with:
-          name: gcode-${{ matrix.job.os }}
           path: |
-            work/keep/*.zst
+            work/extras.csv
+            work/parity.md
             work/parity.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: gcode-${{ matrix.job.os }}-${{ matrix.job.trial }}
+          path: work/keep/*.zst
           compression-level: 0
 
   windows:
-    name: windows-latest ${{ matrix.job.name }}
+    name: windows-latest vm ${{ matrix.job.trial }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 32
     defaults:
       run:
         shell: bash
     env:
       PYTHONUTF8: 1
-      SLICERS: ${{ matrix.job.slicers }}
-      KEEP: ${{ matrix.job.keep }}
+      SLICERS: dev low prev new orca prusa bambu super cura
+      OVERLAP: ${{ matrix.job.overlap }}
     strategy:
       fail-fast: false
       matrix:
         job:
-          - {name: plates 1 2 vm 1, trial: 1, plates: 1 2, slicers: &all dev low new old orca prusa bambu super cura}
-          - {name: plates 1 2 vm 2, trial: 2, plates: 1 2, slicers: *all}
-          - {name: plates 1 2 vm 3, trial: 3, plates: 1 2, slicers: *all}
-          - {name: plate 4 vm 1, trial: 1, plates: 4, slicers: *all}
-          - {name: plate 4 vm 2, trial: 2, plates: 4, slicers: *all}
-          - {name: plate 4 vm 3, trial: 3, plates: 4, slicers: *all}
-          - {name: memory a, trial: 11, plates: 7, slicers: dev low new}
-          - {name: memory b, trial: 12, plates: 7, slicers: old orca cura}
-          - {name: memory c, trial: 13, plates: 7, slicers: prusa bambu super}
-          - {name: gcode, trial: 21, plates: 1 2 4, slicers: *all, keep: 1}
+          - {trial: 1, overlap: 1 2}
+          - {trial: 2, overlap: 3}
+          - {trial: 3, overlap: 4}
+          - {trial: 4, overlap: 5 6}
+          - {trial: 5, overlap: 7}
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
@@ -154,7 +127,7 @@ jobs:
         run: |
           (
             bash setup.sh --kit
-            python pack.py --nine ${{ matrix.job.plates }}
+            python pack.py --nine 1 2 3 4 5 6 7
             cd work
             sha256sum -c --ignore-missing ../plates.sha256
             echo "plates done $SECONDS"
@@ -162,20 +135,15 @@ jobs:
           plates=$!
           bash setup_windows.sh
           wait $plates
-      - run: python ci_windows.py ${{ matrix.job.trial }} ${{ matrix.job.plates }}
+      - run: python ci_windows.py ${{ matrix.job.trial }} 1 2 3 4 5 6 7
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: bench-windows-${{ matrix.job.trial }}-${{ matrix.job.plates }}
-          path: work/fast.csv
-      - name: Compare G-code
-        if: ${{ !cancelled() && matrix.job.keep }}
-        run: python parity.py work/keep | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && matrix.job.keep }}
-        with:
-          name: gcode-windows
-          path: work/parity.json
+          name: bench-windows-${{ matrix.job.trial }}
+          path: |
+            work/fast.csv
+            work/parity.md
+            work/parity.json
 
   aggregate:
     needs: [unix, windows]
