@@ -1,97 +1,80 @@
-# Slicer benchmark
+# slicer benchmark
 
-Slicing time and peak memory for 11 slicer builds on public GitHub Actions runners across Linux, macOS, and Windows. Every model is public and every slicer gets the same print settings.
+slicing speed and peak memory for 11 slicer builds on public github actions runners across linux, macos, and windows. all models are public and settings are matched. i work on pancakeslicer.
 
-I work on PancakeSlicer.
+times are relative to pancakeslicer 0.6.2-dev on the same vm, lower is faster. memory is peak rss in mib. details, versions, configs, and parity checks are in [methodology](METHODOLOGY.md) and [results/](results).
 
-Times are relative to PancakeSlicer 0.6.2-dev on the same VM, so lower is faster. Memory is peak RSS in MiB. Blank cells were not run. Full versions, configs, parity rules, and the raw CSVs are in [METHODOLOGY.md](METHODOLOGY.md) and [results/](results).
+| suite | run | scope |
+| --- | --- | --- |
+| speed-mem-bench | [51890844715](https://github.com/ZimengXiong/slicer-bench/actions/runs/51890844715) | 155 voron 2.4 parts on 9 plates, linux / macos / windows |
+| single-part-bench | [51887906147](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887906147) | 6 single parts, linux |
+| xl-stress-bench | [51887904228](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887904228) | 53-part xl plate and 4x 3dbenchy, linux |
+| situations-bench | [51887902005](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887902005) | 5 print settings, linux |
 
-There are four public GitHub Actions runs behind these numbers:
+pancakeslicer runs as a standalone cli with `--force-planar`. orcaslicer, bambu studio, prusaslicer, and superslicer launch full desktop binaries in cli mode. on linux, slicing the smallest part takes 0.39 s in orca, 0.51 s in bambu, and 0.57 s in prusa vs 0.21 s in pancakeslicer 0.6.2-dev, so desktop startup overhead is under 0.5 s. 0.6.1-dev and 0.6.2-dev are dev builds; 0.5.15 and the others are releases.
 
-1. [speed-mem-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51890844715) — 155 Voron 2.4 parts on 9 plates across Linux, macOS, and Windows.
-2. [single-part-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887906147) — 6 single parts on Linux.
-3. [xl-stress-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887904228) — a 53-part XL plate and 4x 3DBenchy on Linux.
-4. [situations-bench](https://github.com/ZimengXiong/slicer-bench/actions/runs/51887902005) — 5 everyday print settings on Linux.
+## voron 2.4 plates
 
-PancakeSlicer runs as a standalone command-line binary with `--force-planar` so every slicer prints flat layers. OrcaSlicer, Bambu Studio, PrusaSlicer, and SuperSlicer ship only as full desktop apps, so their command-line mode pays desktop startup time on every run. On Linux, slicing the smallest part in the suite from start to exit takes 0.39 s in OrcaSlicer, 0.51 s in Bambu Studio, and 0.57 s in PrusaSlicer, compared to 0.21 s in PancakeSlicer 0.6.2-dev. That means desktop startup overhead is well under half a second, which matters on sub-second single parts but is only a few percent on 7 to 11 second Voron plates. Also note that 0.6.1-dev and 0.6.2-dev are dev builds, while 0.5.15 and the other slicers are releases.
+<img src="charts/plates-speed.png" width="600" alt="voron 2.4 slicing time">
 
-## Voron 2.4 plates
+<img src="charts/plates-memory.png" width="600" alt="voron 2.4 plate 7 peak memory">
 
-155 parts across 9 plates.
-
-<img src="charts/plates-speed.png" width="600" alt="Voron 2.4 slicing time">
-
-<img src="charts/plates-memory.png" width="600" alt="Voron 2.4 plate 7 peak memory">
-
-| Slicer | Lang | Linux | macOS | Windows | Plate 7 MiB, L / M / W |
+| slicer | lang | linux | macos | windows | plate 7 mib, l / m / w |
 | --- | --- | ---: | ---: | ---: | ---: |
-| PancakeSlicer 0.6.1-dev | C++ | 0.96× | 0.97× | 1.26× | 419 / 530 / 492 |
-| PancakeSlicer 0.6.2-dev | C++ | 1.00× | 1.00× | 1.00× | 646 / 798 / 741 |
-| PancakeSlicer 0.6.2-dev `--low-memory` | C++ | 1.15× | 1.13× | 1.15× | 483 / 543 / 502 |
-| Gladius 0.3.0a | Rust | 1.99× | | | 1,299 / — / — |
-| OrcaSlicer 2.5.4 | C++ | 2.06× | 2.20× | 2.00× | 2,962 / 2,829 / 2,868 |
-| PancakeSlicer 0.5.15 | C++ | 2.24× | 2.42× | 2.28× | 2,170 / 2,319 / 2,135 |
-| Mica ff33da4 | Rust | 2.38× | 2.39× | | 1,133 / 961 / — |
-| Bambu Studio 02.09.02.65 | C++ | 2.57× | 2.85× | 2.63× | 2,228 / 2,410 / 1,995 |
-| CuraEngine 5.14.1 | C++ | 2.57× | 2.74× | 2.94× | 834 / 866 / 544 |
-| PrusaSlicer 2.9.8 | C++ | 2.61× | 2.87× | 2.71× | 1,791 / 1,935 / 1,554 |
-| SuperSlicer 2.5.59.13 | C++ | 2.96× | 2.87× | 3.66× | 925 / 1,176 / 1,084 |
-| MacSlice 6185076 | Swift | | 5.08× | | — / 2,101 / — |
+| pancakeslicer 0.6.1-dev | c++ | 0.96x | 0.97x | 1.26x | 419 / 530 / 492 |
+| pancakeslicer 0.6.2-dev | c++ | 1.00x | 1.00x | 1.00x | 646 / 798 / 741 |
+| pancakeslicer 0.6.2-dev `--low-memory` | c++ | 1.15x | 1.13x | 1.15x | 483 / 543 / 502 |
+| gladius 0.3.0a | rust | 1.99x | | | 1,299 / - / - |
+| orcaslicer 2.5.4 | c++ | 2.06x | 2.20x | 2.00x | 2,962 / 2,829 / 2,868 |
+| pancakeslicer 0.5.15 | c++ | 2.24x | 2.42x | 2.28x | 2,170 / 2,319 / 2,135 |
+| mica ff33da4 | rust | 2.38x | 2.39x | | 1,133 / 961 / - |
+| bambu studio 02.09.02.65 | c++ | 2.57x | 2.85x | 2.63x | 2,228 / 2,410 / 1,995 |
+| curaengine 5.14.1 | c++ | 2.57x | 2.74x | 2.94x | 834 / 866 / 544 |
+| prusaslicer 2.9.8 | c++ | 2.61x | 2.87x | 2.71x | 1,791 / 1,935 / 1,554 |
+| superslicer 2.5.59.13 | c++ | 2.96x | 2.87x | 3.66x | 925 / 1,176 / 1,084 |
+| macslice 6185076 | swift | | 5.08x | | - / 2,101 / - |
 
-0.6.1-dev is slightly faster than 0.6.2-dev on Linux and macOS and uses less memory on every plate and OS. CuraEngine uses less memory than 0.6.2-dev on all Windows plates and 7 of 9 macOS plates.
+0.6.1-dev is faster than 0.6.2-dev on linux and macos and uses less memory on every plate and os. curaengine uses less memory than 0.6.2-dev on all windows plates and 7 of 9 macos plates.
 
-## Single parts and XL prints
+## single parts and xl prints
 
-Linux runners.
+<img src="charts/single-parts-and-xl.png" width="600" alt="single parts and xl plate slicing time">
 
-<img src="charts/single-parts-and-xl.png" width="600" alt="Single parts and XL plate slicing time">
-
-| Slicer | 6-part geo | 3DBenchy | Moon crater | 53-part XL | 4× 3DBenchy | XL / 4× Benchy MiB |
+| slicer | 6-part geo | 3dbenchy | moon crater | 53-part xl | 4x 3dbenchy | xl / 4x benchy mib |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| PancakeSlicer 0.6.2-dev | 1.00× | 1.00× | 1.00× | 1.00×, 20.0 s | 1.00×, 14.0 s | 937 / 777 |
-| PancakeSlicer 0.6.2-dev `--low-memory` | 1.05× | 1.04× | 1.03× | 1.11×, 22.1 s | 1.17×, 16.9 s | 696 / 648 |
-| PancakeSlicer 0.6.1-dev | 1.08× | 1.04× | 1.30× | 0.99×, 19.9 s | 0.80×, 11.8 s | 590 / 499 |
-| CuraEngine 5.14.1 | 1.38× | 0.97× | 0.85× | 5.18×, 103.7 s | 0.97×, 14.9 s | 1,127 / 738 |
-| OrcaSlicer 2.5.4 | 1.91× | 1.62× | 2.00× | 2.16×, 41.8 s | 1.40×, 21.5 s | 4,317 / 4,587 |
-| PancakeSlicer 0.5.15 | 2.07× | 1.96× | 2.40× | 2.25×, 43.9 s | 1.87×, 28.6 s | 3,232 / 3,591 |
-| Bambu Studio 02.09.02.65 | 2.92× | 3.38× | 4.15× | 2.65×, 51.7 s | 1.70×, 26.0 s | 3,130 / 3,287 |
-| PrusaSlicer 2.9.8 | 3.57× | 4.59× | 5.81× | 2.52×, 50.4 s | 1.71×, 26.1 s | 2,164 / 2,920 |
+| pancakeslicer 0.6.2-dev | 1.00x | 1.00x | 1.00x | 1.00x, 20.0 s | 1.00x, 14.0 s | 937 / 777 |
+| pancakeslicer 0.6.2-dev `--low-memory` | 1.05x | 1.04x | 1.03x | 1.11x, 22.1 s | 1.17x, 16.9 s | 696 / 648 |
+| pancakeslicer 0.6.1-dev | 1.08x | 1.04x | 1.30x | 0.99x, 19.9 s | 0.80x, 11.8 s | 590 / 499 |
+| curaengine 5.14.1 | 1.38x | 0.97x | 0.85x | 5.18x, 103.7 s | 0.97x, 14.9 s | 1,127 / 738 |
+| orcaslicer 2.5.4 | 1.91x | 1.62x | 2.00x | 2.16x, 41.8 s | 1.40x, 21.5 s | 4,317 / 4,587 |
+| pancakeslicer 0.5.15 | 2.07x | 1.96x | 2.40x | 2.25x, 43.9 s | 1.87x, 28.6 s | 3,232 / 3,591 |
+| bambu studio 02.09.02.65 | 2.92x | 3.38x | 4.15x | 2.65x, 51.7 s | 1.70x, 26.0 s | 3,130 / 3,287 |
+| prusaslicer 2.9.8 | 3.57x | 4.59x | 5.81x | 2.52x, 50.4 s | 1.71x, 26.1 s | 2,164 / 2,920 |
 
-Per-part tables are in [results/single-part-bench.md](results/single-part-bench.md) and [results/xl-stress-bench.md](results/xl-stress-bench.md).
+## everyday print settings
 
-## Everyday print settings
+peak memory in mib after each ratio.
 
-Linux runners. Peak memory in MiB is listed after each ratio.
+<img src="charts/situations.png" width="600" alt="everyday print settings slicing time">
 
-<img src="charts/situations.png" width="600" alt="Everyday print settings slicing time">
-
-| Slicer | 0.12 mm layers | Tree supports | 4 walls, 40% | Arachne walls | Classic walls |
+| slicer | 0.12 mm layers | tree supports | 4 walls, 40% | arachne walls | classic walls |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| PancakeSlicer 0.6.2-dev | 1.00×, 826 | 1.00×, 451 | 1.00×, 363 | 1.00×, 191 | 1.00×, 200 |
-| PancakeSlicer 0.6.2-dev `--low-memory` | 1.03×, 818 | 1.07×, 451 | 1.05×, 305 | 1.07×, 160 | 1.05×, 162 |
-| PancakeSlicer 0.6.1-dev | 1.25×, 576 | 1.15×, 411 | 0.88×, 263 | 1.22×, 140 | 1.13×, 126 |
-| OrcaSlicer 2.5.4 | 1.91×, 4,269 | 1.85×, 1,748 | 1.71×, 1,371 | 2.31×, 523 | 1.98×, 530 |
-| CuraEngine 5.14.1 | 1.02×, 925 | 5.67×, 762 | 1.40×, 372 | 2.16×, 214 | |
-| PancakeSlicer 0.5.15 | 2.42×, 3,348 | 2.06×, 1,378 | 1.81×, 1,061 | 2.37×, 351 | 2.04×, 341 |
-| Bambu Studio 02.09.02.65 | 3.42×, 2,997 | 3.33×, 1,524 | 2.35×, 1,095 | 3.43×, 370 | 1.83×, 344 |
-| PrusaSlicer 2.9.8 | 4.14×, 3,135 | 2.33×, 1,059 | 2.26×, 1,346 | 3.81×, 373 | 2.17×, 355 |
+| pancakeslicer 0.6.2-dev | 1.00x, 826 | 1.00x, 451 | 1.00x, 363 | 1.00x, 191 | 1.00x, 200 |
+| pancakeslicer 0.6.2-dev `--low-memory` | 1.03x, 818 | 1.07x, 451 | 1.05x, 305 | 1.07x, 160 | 1.05x, 162 |
+| pancakeslicer 0.6.1-dev | 1.25x, 576 | 1.15x, 411 | 0.88x, 263 | 1.22x, 140 | 1.13x, 126 |
+| orcaslicer 2.5.4 | 1.91x, 4,269 | 1.85x, 1,748 | 1.71x, 1,371 | 2.31x, 523 | 1.98x, 530 |
+| curaengine 5.14.1 | 1.02x, 925 | 5.67x, 762 | 1.40x, 372 | 2.16x, 214 | |
+| pancakeslicer 0.5.15 | 2.42x, 3,348 | 2.06x, 1,378 | 1.81x, 1,061 | 2.37x, 351 | 2.04x, 341 |
+| bambu studio 02.09.02.65 | 3.42x, 2,997 | 3.33x, 1,524 | 2.35x, 1,095 | 3.43x, 370 | 1.83x, 344 |
+| prusaslicer 2.9.8 | 4.14x, 3,135 | 2.33x, 1,059 | 2.26x, 1,346 | 3.81x, 373 | 2.17x, 355 |
 
-## Parity and caveats
+## caveats
 
-All 2,051 slices passed size, missing-part, filament, width, speed, and acceleration checks. A few exceptions are listed in [METHODOLOGY.md](METHODOLOGY.md#checks): Gladius skips width and speed checks because it has no gyroid infill or Arachne; solid infill width is not checked; PrusaSlicer slows small inner loops to 120 mm/s because it shares that setting with small outer loops; CuraEngine and Mica get wider outline tolerances, and Cura also gets a wider filament tolerance; outlines are checked on one trial per model.
+all 2,051 slices passed size, missing-part, filament, width, speed, and acceleration checks; exceptions are listed in [methodology](METHODOLOGY.md#checks). pancakeslicer 0.6.2-dev rounds inner-wall corners by ~0.02 mm and gyroid corners by <0.03 mm on flat prints, cutting estimated print time 5 to 9% and adding 33 to 57% more moves, while outer walls match orcaslicer 100.0%. seams are set to `back`.
 
-PancakeSlicer 0.6.2-dev rounds inner-wall corners by about 0.02 mm and gyroid corners by under 0.03 mm on flat prints, while outer walls match OrcaSlicer 100.0%. That cuts estimated print time by 5 to 9% on the Voron plates, for example 6h 30m vs OrcaSlicer's 6h 51m on plate 1, adds 33 to 57% more moves, and costs PancakeSlicer some slicing time and RAM. Seams are set to `back`, the one option every slicer shares.
+## reproduce
 
-## Repo layout
-
-1. `bench/` — benchmark runners, parity and shape checkers, slicer setup scripts, and model manifests.
-2. `configs/` — matched print, filament, and machine configs for each slicer.
-3. `results/` — raw CI CSVs and per-suite markdown tables.
-4. `charts/` — chart script, logos, and published PNGs.
-
-## Reproduce
-
-Fork this repo and run any workflow under Actions, or re-render the charts from [results/](results):
+fork the repo and run any workflow under actions, or re-render charts from [results/](results):
 
 ```bash
 pip install matplotlib numpy pillow
