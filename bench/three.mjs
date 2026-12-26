@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import {createSlicer} from './work/three/node_modules/three-slicer/engine/index.js'
+import {createSlicer} from '../work/three/node_modules/three-slicer/engine/index.js'
 
 const slicer = await createSlicer()
 const result = slicer.slice(new Uint8Array(fs.readFileSync(process.argv[2])), {

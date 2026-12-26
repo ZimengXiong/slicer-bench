@@ -31,7 +31,7 @@ jobs:
           path: work/${{ matrix.slicer }}-built
           key: ${{ matrix.slicer }}-${{ matrix.runner }}-1
       - if: steps.cache.outputs.cache-hit != 'true'
-        run: bash setup_extras.sh --build ${{ matrix.slicer }}
+        run: bash bench/setup_extras.sh --build ${{ matrix.slicer }}
 
   unix:
     name: ${{ matrix.job.os }} vm ${{ matrix.job.trial }}
@@ -72,18 +72,18 @@ jobs:
           key: macslice-${{ matrix.job.os }}-1
       - name: Pack the plates
         run: |
-          bash setup.sh --kit
-          python3 pack.py --nine ${{ matrix.job.plates }}
+          bash bench/setup.sh --kit
+          python3 bench/pack.py --nine ${{ matrix.job.plates }}
           cd work
-          shasum -a 256 -c --ignore-missing ../plates.sha256
+          shasum -a 256 -c --ignore-missing ../bench/plates.sha256
       - if: runner.os == 'Linux'
         uses: ./.github/actions/linux
         with:
           slicers: ${{ matrix.job.slicers }}
       - if: runner.os == 'macOS'
-        run: bash setup_extras.sh $SLICERS
+        run: bash bench/setup_extras.sh $SLICERS
       - name: Benchmark
-        run: python3 extras.py ${{ matrix.job.trial }} "${SLICERS// /,}" ${{ matrix.job.plates }}
+        run: python3 bench/extras.py ${{ matrix.job.trial }} "${SLICERS// /,}" ${{ matrix.job.plates }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -130,16 +130,16 @@ jobs:
       - name: Set up
         run: |
           (
-            bash setup.sh --kit
-            python pack.py --nine ${{ matrix.job.plates }}
+            bash bench/setup.sh --kit
+            python bench/pack.py --nine ${{ matrix.job.plates }}
             cd work
-            sha256sum -c --ignore-missing ../plates.sha256
+            sha256sum -c --ignore-missing ../bench/plates.sha256
             echo "plates done $SECONDS"
           ) &
           plates=$!
-          bash setup_windows.sh
+          bash bench/setup_windows.sh
           wait $plates
-      - run: python ci_windows.py ${{ matrix.job.trial }} ${{ matrix.job.plates }}
+      - run: python bench/ci_windows.py ${{ matrix.job.trial }} ${{ matrix.job.plates }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -162,7 +162,7 @@ jobs:
           path: parts
       - name: Summarize
         shell: bash
-        run: python3 all_summary.py parts | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 bench/all_summary.py parts | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

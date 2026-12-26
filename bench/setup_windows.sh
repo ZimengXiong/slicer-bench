@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 mkdir -p work
 cd work
 
@@ -12,7 +12,7 @@ download() (
     mkdir -p "$name"
     cd "$name"
     curl -fsSL --retry 3 "$url" -o package
-    [[ $file != *-dev-* ]] || grep -qx "$(sha256sum package | cut -d ' ' -f 1)  $file" ../../dev.sha256
+    [[ $file != *-dev-* ]] || grep -qx "$(sha256sum package | cut -d ' ' -f 1)  $file" ../../bench/dev.sha256
     echo "$name downloaded $SECONDS"
     7z x -y package "$@" >/dev/null
     rm package

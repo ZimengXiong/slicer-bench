@@ -120,7 +120,7 @@ if __name__ == '__main__':
     prepare()
     slicers.use('standard')
     parity.build()
-    subprocess.run(['g++', '-O3', '-static', '../plate_check.cpp', '-o', 'check-plate.exe'], check=True)
+    subprocess.run(['g++', '-O3', '-static', '../bench/plate_check.cpp', '-o', 'check-plate.exe'], check=True)
     os.replace('check-plate.exe', 'check-plate')
     machine = hardware()
     print(machine, flush=True)

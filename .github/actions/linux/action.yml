@@ -30,7 +30,7 @@ runs:
           sudo chown -R "$USER" debs
         fi
         echo "apt done $SECONDS"
-        [[ -x work/prusa-built/prusa-slicer ]] || bash setup_extras.sh --build prusa
-        bash setup_extras.sh ${{ inputs.slicers }}
+        [[ -x work/prusa-built/prusa-slicer ]] || bash bench/setup_extras.sh --build prusa
+        bash bench/setup_extras.sh ${{ inputs.slicers }}
         Xvfb :99 -screen 0 1280x1024x24 >/dev/null 2>&1 &
         echo DISPLAY=:99 >> "$GITHUB_ENV"

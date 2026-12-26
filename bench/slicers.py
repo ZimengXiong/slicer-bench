@@ -27,7 +27,7 @@ VERSIONS = ORIGINAL | EXTRA
 PLATE = {"orca", "bambu", "qidi", "elegoo", "snap", "flash", "any", "creality"}
 
 
-CONFIGS = Path(__file__).resolve().parent / "configs"
+CONFIGS = Path(__file__).resolve().parents[1] / "configs"
 META = {"type", "name", "from", "instantiation", "compatible_printers", "printer_settings_id",
         "print_settings_id", "filament_settings_id"}
 

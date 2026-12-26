@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 mkdir -p work
 cd work
 
@@ -87,4 +87,4 @@ start cura Ultimaker/Cura 5.14.1 UltiMaker-Cura-5.14.1-linux-X64.AppImage
 for pid in "${pids[@]}"; do
     wait "$pid"
 done
-bash ../setup_extras.sh --build prusa
+bash ../bench/setup_extras.sh --build prusa

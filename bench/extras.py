@@ -72,7 +72,7 @@ def app(name):
 
 def command(name, model, output, env):
     if name == 'three':
-        return ['node', '../three.mjs', model, output]
+        return ['node', '../bench/three.mjs', model, output]
     if name == 'goslice':
         return ['goslice/goslice', model, '-o', output, '--center', '175000_175000_0',
                 '--layer-thickness', '200', '--initial-layer-thickness', '200', '--inset-count', '4',
@@ -200,7 +200,7 @@ overlap = os.environ.get('OVERLAP', '').split()
 prepare()
 slicers.use('standard')
 parity.build()
-subprocess.run(['c++', '-O3', '-std=c++17', '../plate_check.cpp', '-o', 'check-plate'], check=True)
+subprocess.run(['c++', '-O3', '-std=c++17', '../bench/plate_check.cpp', '-o', 'check-plate'], check=True)
 info = machine()
 print(info, flush=True)
 ready = [name for name in names if Path(f'{name}.ready').exists()]

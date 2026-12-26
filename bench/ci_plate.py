@@ -59,7 +59,7 @@ def measure(plate, name, trial, position, machine):
 
 def start():
     prepare()
-    subprocess.run(['g++', '-O3', '../plate_check.cpp', '-o', 'check-plate'], check=True)
+    subprocess.run(['g++', '-O3', '../bench/plate_check.cpp', '-o', 'check-plate'], check=True)
     machine = hardware()
     print(machine, flush=True)
     return machine

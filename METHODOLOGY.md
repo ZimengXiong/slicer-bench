@@ -14,7 +14,7 @@
 | Gladius | 0.3.0a | yes | | |
 | MacSlice | commit 6185076 | | yes | |
 
-All of them are the official builds, except Mica and MacSlice, which the workflow compiles from a fixed commit with a current Rust or Swift compiler. PrusaSlicer stopped publishing Linux files on GitHub after 2.8.1, so the Linux build is the official Flathub package at a fixed commit. We run its program directly with the libraries it ships with, without the Flatpak sandbox. The two PancakeSlicer dev builds are checked against [dev.sha256](dev.sha256).
+All of them are the official builds, except Mica and MacSlice, which the workflow compiles from a fixed commit with a current Rust or Swift compiler. PrusaSlicer stopped publishing Linux files on GitHub after 2.8.1, so the Linux build is the official Flathub package at a fixed commit. We run its program directly with the libraries it ships with, without the Flatpak sandbox. The two PancakeSlicer dev builds are checked against [dev.sha256](bench/dev.sha256).
 
 Three things to know when comparing them:
 
@@ -31,11 +31,11 @@ Three things to know when comparing them:
 | `xl-stress-bench` | a full 350 × 350 mm plate and a 4× 3DBenchy | Linux | 5 |
 | `situations-bench` | fine layers, tree supports, a functional part, Arachne and classic walls | Linux | 5 |
 
-Every model is public. [models.json](models.json) has the link, license and checksum of each one, and [plates.sha256](plates.sha256) has the checksum of every plate we build from them.
+Every model is public. [models.json](bench/models.json) has the link, license and checksum of each one, and [plates.sha256](bench/plates.sha256) has the checksum of every plate we build from them.
 
 No machine slices all nine plates, because that would take too long. Each plate still gets its 5 or 4 trials on different machines, and each machine slices its plates with every slicer.
 
-The XL plate is packed by [cases.py](cases.py). It takes the Voron 2.4 parts with the most plastic for their footprint first and places each one in the first free spot, 3.5 mm apart, until nothing else fits. That gives 53 parts in 344 × 344 mm.
+The XL plate is packed by [cases.py](bench/cases.py). It takes the Voron 2.4 parts with the most plastic for their footprint first and places each one in the first free spot, 3.5 mm apart, until nothing else fits. That gives 53 parts in 344 × 344 mm.
 
 ## Settings
 
@@ -62,7 +62,7 @@ Peak memory is the most physical memory the program used at any moment, in MiB (
 A slice counts only if it passes both checks. A run with one bad slice fails.
 
 1. The file has the right number of layers and the right height, every part is there at full height, nothing is printed outside the parts, and the extruded filament matches what the slicer reports.
-2. [parity.py](parity.py) reads the settings each slicer wrote into the file and fails if one was ignored. It then measures walls, sparse infill, solid infill and travel from the moves. The median width, speed and acceleration of each must be within 3% of the setting, and at least 97% of the length of the outer walls, inner walls and sparse infill above the first layer must be printed at the right speed. The filament, without supports, must be within 3% of OrcaSlicer's.
+2. [parity.py](bench/parity.py) reads the settings each slicer wrote into the file and fails if one was ignored. It then measures walls, sparse infill, solid infill and travel from the moves. The median width, speed and acceleration of each must be within 3% of the setting, and at least 97% of the length of the outer walls, inner walls and sparse infill above the first layer must be printed at the right speed. The filament, without supports, must be within 3% of OrcaSlicer's.
 
 For one trial of each model it also compares the outline of every layer with OrcaSlicer's and PrusaSlicer's. They must overlap by 99.5%.
 

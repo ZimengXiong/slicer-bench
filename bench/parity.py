@@ -10,7 +10,7 @@ from cases import CASES, profile
 from profiles import LAYERS
 from slicers import META
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 NAMES = {
     'dev': 'PancakeSlicer 0.6.2-dev', 'low': 'PancakeSlicer 0.6.2-dev --low-memory', 'prev': 'PancakeSlicer 0.6.1-dev',
     'old': 'PancakeSlicer 0.5.15', 'orca': 'OrcaSlicer', 'bambu': 'Bambu Studio', 'prusa': 'PrusaSlicer',
@@ -106,7 +106,7 @@ def problems(name, row, base, tops=0):
 
 
 def build():
-    subprocess.run(['c++' if os.name != 'nt' else 'g++', '-O3', '-std=c++17', *['-static'] * (os.name == 'nt'), ROOT / 'parity.cpp',
+    subprocess.run(['c++' if os.name != 'nt' else 'g++', '-O3', '-std=c++17', *['-static'] * (os.name == 'nt'), ROOT / 'bench/parity.cpp',
                     '-o', ROOT / 'work/parity'], check=True)
 
 

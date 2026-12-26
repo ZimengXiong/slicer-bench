@@ -157,7 +157,7 @@ if __name__ == '__main__':
     else:
         cases = [(name, 'stl') for name in VERSIONS if name != 'classic']
         cases.append(('old', '3mf'))
-    subprocess.run(['g++', '-O3', '../plate_check.cpp', '-o', 'check-plate'], check=True)
+    subprocess.run(['g++', '-O3', '../bench/plate_check.cpp', '-o', 'check-plate'], check=True)
     measure(cases)
     summarize()
     with open('single.csv') as file:

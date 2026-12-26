@@ -20,11 +20,11 @@ Every slicer gets the same print. PancakeSlicer, OrcaSlicer and Bambu Studio loa
 
 If a feature is missing from some slicers and the others can turn it off, it is off everywhere. The seam is at the back because all of the slicers except Gladius can put it there. Aligned seams change the speed ranking a lot, and the main README links to a run with them.
 
-`parity.py` checks the result. It reads the settings each slicer writes into its G-code and fails if one was ignored. Then it measures widths, speeds, accelerations, filament and shape from the moves themselves. [METHODOLOGY.md](../METHODOLOGY.md#checks) lists what it leaves out.
+[parity.py](../bench/parity.py) checks the result. It reads the settings each slicer writes into its G-code and fails if one was ignored. Then it measures widths, speeds, accelerations, filament and shape from the moves themselves. [METHODOLOGY.md](../METHODOLOGY.md#checks) lists what it leaves out.
 
 ## Settings per test
 
-The table above is the `standard` profile. The Voron plates, the XL tests and the functional part use it. [profiles.py](../profiles.py) builds the others from it and changes only this:
+The table above is the `standard` profile. The Voron plates, the XL tests and the functional part use it. [profiles.py](../bench/profiles.py) builds the others from it and changes only this:
 
 | Profile | Used for | Changes |
 | --- | --- | --- |

@@ -87,7 +87,7 @@ def save(paths, timings, filename="results.csv"):
 
 
 def prepare():
-    os.chdir(Path(__file__).resolve().parent / "work")
+    os.chdir(Path(__file__).resolve().parents[1] / "work")
     home = Path("home").resolve()
     home.mkdir(exist_ok=True)
     os.environ.update(HOME=str(home), XDG_CONFIG_HOME=str(home),

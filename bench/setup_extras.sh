@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 mkdir -p work/logs work/home
 root=$PWD
 os=$(uname -s)
@@ -9,7 +9,7 @@ github=https://github.com
 fetch() {
     curl -fsSL --retry 5 --retry-all-errors "$github/$1" -o package
     if [[ $1 == *-dev-* ]]; then
-        grep -qx "$(shasum -a 256 package | cut -d ' ' -f 1)  ${1##*/}" "$root/dev.sha256"
+        grep -qx "$(shasum -a 256 package | cut -d ' ' -f 1)  ${1##*/}" "$root/bench/dev.sha256"
         echo "$1 matches dev.sha256"
     fi
     case "$1" in
@@ -91,7 +91,7 @@ install() {
             xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
             [[ -z $xcode ]] || export DEVELOPER_DIR=$xcode/Contents/Developer
             swift --version
-            python3 "$root/split_crc.py" Sources/SliceIO/Zip.swift
+            python3 "$root/bench/split_crc.py" Sources/SliceIO/Zip.swift
             limits=()
             for flag in -solver-expression-time-threshold=900 -solver-memory-threshold 4000000000 -solver-scope-threshold=100000000; do
                 limits+=(-Xswiftc -Xfrontend -Xswiftc "$flag")
@@ -137,7 +137,7 @@ pids=()
 for name in "$@"; do
     [[ $name != low ]] || continue
     (
-        if bash "$root/setup_extras.sh" --one "$name" >"work/logs/$name" 2>&1; then
+        if bash "$root/bench/setup_extras.sh" --one "$name" >"work/logs/$name" 2>&1; then
             touch "work/$name.ready"
             echo "$name ready $SECONDS"
         else

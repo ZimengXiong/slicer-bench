@@ -10,9 +10,9 @@ from pathlib import Path
 
 from run import prepare
 
-ROOT = Path(__file__).resolve().parent
-CASES = json.loads((ROOT / 'cases.json').read_text())
-MODELS = json.loads((ROOT / 'models.json').read_text())
+HERE = Path(__file__).resolve().parent
+CASES = json.loads((HERE / 'cases.json').read_text())
+MODELS = json.loads((HERE / 'models.json').read_text())
 TURNS = {'z+': lambda x, y, z: (x, y, z), 'x-': lambda x, y, z: (z, y, -x)}
 XL_BED, XL_GAP, XL_PARTS = 344, 3.5, 60
 
@@ -100,7 +100,7 @@ def build(case):
 
 if __name__ == '__main__':
     prepare()
-    known = dict(reversed(line.split()) for line in (ROOT / 'plates.sha256').read_text().splitlines())
+    known = dict(reversed(line.split()) for line in (HERE / 'plates.sha256').read_text().splitlines())
     with ProcessPoolExecutor(4) as pool:
         for case, sums in pool.map(build, [case for case in sys.argv[1:] if case != '--new']):
             for name, value in sums.items():

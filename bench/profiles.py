@@ -2,7 +2,7 @@ import json
 import shutil
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'configs'
 OUTPUT = ROOT / 'work/configs'
 BEAD = 1 - 3.14159265 / 4
